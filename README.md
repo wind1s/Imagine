@@ -1,93 +1,45 @@
 # TDDD27_2025_wilmi895
 
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.liu.se/wilmi895/tddd27_2025_wilmi895.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.liu.se/wilmi895/tddd27_2025_wilmi895/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
+A project for the TDDD27 Advanced Webprogramming course.
 
 ## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+This project aims att creating a photo album web application. It is inspired by existing application like Google Photos. The basic concept is that users can login and upload/manage their photos in different albums. These albums can be shared with other people where these people can have different permissions for the albums. Albums and photos can also have different visibility depending on the users preference.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Extra features that are planned is a map showing where a image was taken. Location data is extracted from the image when uploaded to the application and shown in the frontend when inspecting a specific image.
+There is also some face recognition happening on the images which automatically tags images with peoples faces. The user can manually name recognized peoples faces and then search images by specific peoples faces.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Specification
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+The project specification is divided into 5 core areas. These are each described below, what technology they use and how they integrate with the rest of the system.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+To integrate and develop the application, docker and docker-compose will be used. This greatly eases setting up and starting the project for development and production. Just running docker compose will setup the neccessary frontend, api, database, webserver etc.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Frontend
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+The frontend is where the users interacts with the application.
+Technologies that will be used are [React](https://react.dev/) with plain JavaScript for the reactivity and popularity. Planned is also to used [Astro framework](https://astro.build/) for the frontend which integrates well with React. Although first the framework will be evaluated to determine its usefulness.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+To perform styling [Tailwind CSS](https://tailwindcss.com/) is used in combination with a UI component library called [daisyUI](https://daisyui.com/) to simplify the styling process instead of timeconsuming raw CSS.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+(Axios)[https://axios-http.com/] will be used for creating requests to the backend. The reason is primarily for its interceptor feature allowing easy integration with Access/Refresh token authentication.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### API
 
-## License
-For open source projects, say how it is licensed.
+The API will be created using [Django REST framework](https://www.django-rest-framework.org/) in combination with PostgreSQL as the database. To serve images, objects in the database will store relative paths to images which will then be served using a webserver like nginx. For development djangos builtin static file serving will suffice.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Using the built in (SimpleJWT)[https://django-rest-framework-simplejwt.readthedocs.io/en/latest/], auth0 authentication can be integrated in the API verify tokens that are sent from the frontend.
+
+### Authentication
+
+For authentication, (auth0)[https://auth0.com/] will be used. This is to separate the authentication flow from the application stack and to not reinvent the wheel when it comes to something as important as auth. The frontend will request auth tokens from the auth0 app and the API described below will validate the tokens against the auth0 app to perform authentication.
+
+### Image location map
+
+To display image location data on a map, the OpenStreetMap API will be used in the frontend. To integrate this with the rest of the frontend technology, the library (React Leaflet)[https://react-leaflet.js.org/] has been chosen. This seamlessly integrates the OpenStreetMap API to display map data using the coordinates stored in image.s
+
+### Face recognition
+
+This feature has the lowest priority as it can be tricky to make it perform efficiently in the API.
+Essentially it will be available through an endpoint in the API and using the python library (face-recognition)[https://pypi.org/project/face-recognition/] which implements all the face recognition technology. Although it is slow so the endpoint might not perform well enough.
+Cool feature to integrate but might not happen.
