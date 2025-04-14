@@ -22,24 +22,24 @@ Technologies that will be used are [React](https://react.dev/) with plain JavaSc
 
 To perform styling [Tailwind CSS](https://tailwindcss.com/) is used in combination with a UI component library called [daisyUI](https://daisyui.com/) to simplify the styling process instead of timeconsuming raw CSS.
 
-(Axios)[https://axios-http.com/] will be used for creating requests to the backend. The reason is primarily for its interceptor feature allowing easy integration with Access/Refresh token authentication.
+[Axios](https://axios-http.com/) will be used for creating requests to the backend. The reason is primarily for its interceptor feature allowing easy integration with Access/Refresh token authentication.
 
 ### API
 
 The API will be created using [Django REST framework](https://www.django-rest-framework.org/) in combination with PostgreSQL as the database. To serve images, objects in the database will store relative paths to images which will then be served using a webserver like nginx. For development djangos builtin static file serving will suffice.
 
-Using the built in (SimpleJWT)[https://django-rest-framework-simplejwt.readthedocs.io/en/latest/], auth0 authentication can be integrated in the API verify tokens that are sent from the frontend.
+Using the built in [SimpleJWT](https://django-rest-framework-simplejwt.readthedocs.io/en/latest/), auth0 authentication can be integrated in the API verify tokens that are sent from the frontend.
 
 ### Authentication
 
-For authentication, (auth0)[https://auth0.com/] will be used. This is to separate the authentication flow from the application stack and to not reinvent the wheel when it comes to something as important as auth. The frontend will request auth tokens from the auth0 app and the API described below will validate the tokens against the auth0 app to perform authentication.
+For authentication, [auth0](https://auth0.com/) will be used. This is to separate the authentication flow from the application stack and to not reinvent the wheel when it comes to something as important as auth. The frontend will request auth tokens from the auth0 app and the API described below will validate the tokens against the auth0 app to perform authentication.
 
 ### Image location map
 
-To display image location data on a map, the OpenStreetMap API will be used in the frontend. To integrate this with the rest of the frontend technology, the library (React Leaflet)[https://react-leaflet.js.org/] has been chosen. This seamlessly integrates the OpenStreetMap API to display map data using the coordinates stored in image.s
+To display image location data on a map, the OpenStreetMap API will be used in the frontend. To integrate this with the rest of the frontend technology, the library [React Leaflet](https://react-leaflet.js.org/) has been chosen. This seamlessly integrates the OpenStreetMap API to display map data using the coordinates stored in image.s
 
 ### Face recognition
 
 This feature has the lowest priority as it can be tricky to make it perform efficiently in the API.
-Essentially it will be available through an endpoint in the API and using the python library (face-recognition)[https://pypi.org/project/face-recognition/] which implements all the face recognition technology. Although it is slow so the endpoint might not perform well enough.
+Essentially it will be available through an endpoint in the API and using the python library [face-recognition](https://pypi.org/project/face-recognition/) which implements all the face recognition technology. Although it is slow so the endpoint might not perform well enough.
 Cool feature to integrate but might not happen.
