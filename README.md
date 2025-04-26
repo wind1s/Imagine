@@ -1,13 +1,28 @@
-# TDDD27_2025_wilmi895
+# Imagine (TDDD27_2025_wilmi895)
 
-A project for the TDDD27 Advanced Webprogramming course.
-
-## Description
+Imagine, a project for the TDDD27 Advanced Web Programming course.
 
 This project aims att creating a photo album web application. It is inspired by existing application like Google Photos. The basic concept is that users can login and upload/manage their photos in different albums. These albums can be shared with other people where these people can have different permissions for the albums. Albums and photos can also have different visibility depending on the users preference.
 
 Extra features that are planned is a map showing where a image was taken. Location data is extracted from the image when uploaded to the application and shown in the frontend when inspecting a specific image.
 There is also some face recognition happening on the images which automatically tags images with peoples faces. The user can manually name recognized peoples faces and then search images by specific peoples faces.
+
+## Development
+
+The project is run and developed using docker with docker-compose. It assumes you are running a linux based OS which supports shell/bash scripts.
+
+To setup the development environment, a few more requirements need to be met.
+Python, pip, venv and node are required to perform setup. Run `source dev_setup.sh` to set up the environment.
+
+After this setup you can run the project from the root:
+
+```bash
+docker compose up
+```
+
+It is recommended to install pre-commit which runs checks, linting, formatting and other fixes. For linting and formatting python, ruff is used which in turn is used by pre-commit. This is done by the setup script as stated previously. You can run it manually using `pre-commit run --from-ref origin/HEAD --to-ref HEAD --color always` which only runs on the staged files. Use `pre-commit run --all --color always` to run on everything.
+
+Before pushing any code, it is also recommended to run the CI jobs locally using [gitlab-ci-local](https://github.com/firecow/gitlab-ci-local)
 
 ## Specification
 
