@@ -9,7 +9,7 @@ There is also some face recognition happening on the images which automatically 
 
 ## Development
 
-The project is run and developed using docker with docker-compose. It assumes you are running a linux based OS which supports shell/bash scripts.
+The project is run and developed using docker with docker-compose. A requirement is running a linux based OS which supports shell/bash scripts.
 
 To setup the development environment, a few more requirements need to be met.
 Python, pip, venv and node are required to perform setup. Run `source dev_setup.sh` to set up the environment.
@@ -18,6 +18,28 @@ After this setup you can run the project from the root:
 
 ```bash
 docker compose up
+```
+
+The code will be hot reloaded when edited. When performing database changes, a restart is required:
+
+To rebuild the project:
+
+```bash
+docker compose up --build
+```
+
+To stop the project (flag is optional):
+
+```bash
+docker compose down --remove-orphans
+```
+
+Fresh restart of project (deletes database and other media):
+
+```bash
+docker compose down --volume --remove-orphans && \
+docker network prune -f && \
+docker compose up --build
 ```
 
 It is recommended to install pre-commit which runs checks, linting, formatting and other fixes. For linting and formatting python, ruff is used which in turn is used by pre-commit. This is done by the setup script as stated previously. You can run it manually using `pre-commit run --from-ref origin/HEAD --to-ref HEAD --color always` which only runs on the staged files. Use `pre-commit run --all --color always` to run on everything.

@@ -1,10 +1,7 @@
 # build output
-./**/dist/
+*dist/
 # generated types
-./**/.astro/
-
-# dependencies
-./**/node_modules/
+*.astro/
 
 # logs
 npm-debug.log*
@@ -12,15 +9,18 @@ pnpm-debug.log*
 
 .vsix
 .history/
+*log/
+*.log
 
 ### Django ###
-*.log
+
 *.pot
 *.pyc
 __pycache__/
 db.sqlite3
 db.sqlite3-journal
 media
+static
 
 # PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
 __pypackages__/
