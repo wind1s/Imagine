@@ -1,0 +1,85 @@
+services:
+  imagine_webserver:
+    container_name: imagine_webserver
+    image: nginx:1.27.5-alpine-slim
+    restart: on-failure:5
+    ports:
+      - 80:80
+    volumes:
+      - ./WebServer/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./WebServer/robots.txt:/etc/nginx/robots.txt:ro
+      - ./WebServer/sites-enabled:/etc/nginx/sites-enabled:ro
+      - ./WebServer/snippets:/etc/nginx/snippets:ro
+      - ./WebServer/log/:/var/log/nginx:rw
+      - ./WebServer/log/imagine:/var/log/nginx/imagine:rw
+      - ./API/src/media:/srv/api/media:ro
+      - ./API/src/static:/srv/api/static:ro
+    networks:
+      - public
+    depends_on:
+      - imagine_frontend
+      - imagine_api
+
+  imagine_frontend:
+    container_name: imagine_frontend
+    build: ./Frontend
+    restart: on-failure:5
+    ports:
+      - ${FRONTEND_PORT}:${FRONTEND_PORT}
+    environment:
+      PORT: ${FRONTEND_PORT}
+      ASTRO_TELEMETRY_DISABLED: 1
+    volumes:
+      - ./Frontend:/srv/frontend
+    networks:
+      - public
+    depends_on:
+      - imagine_api
+
+  imagine_api:
+    container_name: imagine_api
+    build: ./API
+    restart: on-failure:5
+    command: python3 manage.py runserver 0.0.0.0:${API_PORT}
+    ports:
+      - ${API_PORT}:${API_PORT}
+    environment:
+      DJANGO_SETTINGS_MODULE: app.settings
+      FILE_STORAGE_PATH: /srv/api/media
+      POSTGRES_NAME: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+    volumes:
+      - ./API/src:/srv/api
+    networks:
+      - public
+    depends_on:
+      - imagine_database
+
+  imagine_database:
+    container_name: imagine_database
+    image: postgres:17.4-alpine
+    restart: on-failure:5
+    ports:
+      - ${POSTGRES_PORT}:${POSTGRES_PORT}
+    environment:
+      # These env vars are only used when creating the database.
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+    volumes:
+      - database_storage:/var/lib/postgresql/data
+    networks:
+      - public
+
+volumes:
+  database_storage:
+  file_storage:
+
+networks:
+  public:
+    driver: bridge

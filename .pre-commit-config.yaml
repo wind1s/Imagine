@@ -1,0 +1,46 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        files: \.ya?ml$
+      - id: end-of-file-fixer
+        files: \.(py|ya?ml|json|txt|md|js|jsx|css|html)$
+      - id: trailing-whitespace
+        files: \.(py|ya?ml|json|txt|md|js|jsx|css|html)$
+      - id: check-json
+        files: \.json$
+      - id: check-executables-have-shebangs
+        files: \.sh$
+
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.12.0
+    hooks:
+      - id: hadolint-docker
+        name: Lint Dockerfiles
+        args: [--ignore, DL3008, --ignore, DL3013, --ignore, DL3027]
+        files: .*/Dockerfile$
+
+  - repo: local
+    hooks:
+      - id: docker-compose-config-check
+        name: Validate Docker Compose
+        entry: bash -c 'cp .env.example .env && docker compose config -q'
+        language: system
+        files: ^docker-compose\.ya?ml$
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.7
+    hooks:
+      - id: ruff
+        name: ruff (lint and fix)
+        args: [--fix, --config=API/ruff.toml]
+        types: [python]
+        files: API/.*\.py$
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.3
+    hooks:
+      - id: gitleaks
+        args: ["--pre-commit", "--staged", "--verbose"]
+        pass_filenames: false
