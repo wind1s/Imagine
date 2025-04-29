@@ -1,0 +1,48 @@
+variables:
+  PYTHON_VERSION: "3.13"
+  DOCKER_CACHE_PATH: ".docker/cache"
+
+stages:
+  - pre_commit
+  - build
+
+cache:
+  key: docker-cache
+  paths:
+    - $DOCKER_CACHE_PATH
+
+pre_commit:
+  stage: pre_commit
+  image: python:$PYTHON_VERSION
+  before_script:
+    - pip install pre-commit
+  script:
+    - pre-commit run --from-ref origin/HEAD --to-ref HEAD --color always
+
+build_docker_frontend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker buildx create --use
+    - mkdir -p $DOCKER_CACHE_PATH
+    - docker buildx build --cache-from=type=local,src=$DOCKER_CACHE_PATH \
+      --cache-to=type=local,dest=$DOCKER_CACHE_PATH \
+      -t frontend:latest ./Frontend
+
+build_docker_api:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker buildx create --use
+    - mkdir -p $DOCKER_CACHE_PATH
+    - docker buildx build --cache-from=type=local,src=$DOCKER_CACHE_PATH \
+      --cache-to=type=local,dest=$DOCKER_CACHE_PATH \
+      -t api:latest ./API
