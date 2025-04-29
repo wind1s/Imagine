@@ -1,0 +1,10 @@
+.vscode/
+*.md
+node_modules
+Dockerfile
+.gitignore
+.gitattributes
+*.env
+*.ini
+*.toml
+*.astro
