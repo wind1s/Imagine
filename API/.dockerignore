@@ -1,0 +1,16 @@
+Dockerfile
+__pycache__/
+static/
+media/
+log/
+.gitignore
+.gitattributes
+.vscode/
+.venv
+*.env
+*.sqlite3
+*.md
+*.yml
+*.yaml
+*.ini
+*.toml
