@@ -3,6 +3,8 @@
 # generated types
 *.astro/
 
+.gitlab-ci-local
+
 # logs
 npm-debug.log*
 pnpm-debug.log*

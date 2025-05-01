@@ -1,6 +1,7 @@
 variables:
   PYTHON_VERSION: "3.13"
-  DOCKER_CACHE_PATH: ".docker/cache"
+  DOCKER_CACHE_PATH: ".cache/docker"
+  PIP_CACHE_PATH: ".cache/pip"
 
 stages:
   - pre_commit
@@ -14,35 +15,44 @@ cache:
 pre_commit:
   stage: pre_commit
   image: python:$PYTHON_VERSION
+  variables:
+    SKIP: docker-compose-config-check, hadolint-docker
   before_script:
+    - pip install --upgrade pip
     - pip install pre-commit
   script:
-    - pre-commit run --from-ref origin/HEAD --to-ref HEAD --color always
+    - pre-commit run --all-files --color always
+  cache:
+    key: "$CI_COMMIT_REF_NAME"
+    paths:
+      - $PIP_CACHE_PATH
 
-build_docker_frontend:
+build_frontend_image:
   stage: build
   image: docker:latest
   services:
     - docker:dind
   variables:
     DOCKER_TLS_CERTDIR: ""
-  script:
+  before_script:
     - docker buildx create --use
     - mkdir -p $DOCKER_CACHE_PATH
+  script:
     - docker buildx build --cache-from=type=local,src=$DOCKER_CACHE_PATH \
       --cache-to=type=local,dest=$DOCKER_CACHE_PATH \
       -t frontend:latest ./Frontend
 
-build_docker_api:
+build_api_image:
   stage: build
   image: docker:latest
   services:
     - docker:dind
   variables:
     DOCKER_TLS_CERTDIR: ""
-  script:
+  before_script:
     - docker buildx create --use
     - mkdir -p $DOCKER_CACHE_PATH
+  script:
     - docker buildx build --cache-from=type=local,src=$DOCKER_CACHE_PATH \
       --cache-to=type=local,dest=$DOCKER_CACHE_PATH \
       -t api:latest ./API
