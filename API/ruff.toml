@@ -43,6 +43,8 @@ unfixable = []
 
 [lint.per-file-ignores]
 "settings_{shared,development,production}.py" = ["F405", "F403"]
+"apps.py" = ["D100", "D101"]
+"__init__.py" = ["D104"]
 "manage.py" = ["F401"]
 # Ignore unused redefinitions. Causes DRF class properties to fail linting.
 "views.py" = ["F811"]
