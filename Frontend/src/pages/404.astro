@@ -1,0 +1,12 @@
+---
+import PageLayout from "../layout/PageLayout"
+import BaseLayout from "../layout/BaseLayout.astro"
+---
+
+<BaseLayout>
+  <PageLayout client:only>
+    <div>
+      <h1>Not Found</h1>
+    </div>
+  </PageLayout>
+</BaseLayout>
