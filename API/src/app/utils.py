@@ -1,41 +1,20 @@
-"""Utils for project wide settings and configurations."""
+"""Utility functions for the API application."""
 
-from django.conf import settings
-from django.contrib.staticfiles import finders
-
-
-def add_ignores(ignore_patterns):
-    """Append ignore patterns from settings to the provided list."""
-    ignore = settings.STATICFILES_FINDERS_IGNORE
-
-    if ignore:
-        if ignore_patterns:
-            ignore_patterns.extend(ignore)
-        else:
-            ignore_patterns = ignore
-
-    return ignore_patterns
+from rest_framework.views import exception_handler
 
 
-class FileSystemFinderIgnore(finders.FileSystemFinder):
-    """Custom FileSystemFinder that ignores certain patterns."""
+def api_exception_handler(exc, context=None):
+    """Handle exceptions for Auth0 integration."""
+    response = exception_handler(exc, context=context)
+    if response.status_code == 403:
+        response.data = {
+            "error": "insufficient_permissions",
+            "error_description": response.data.get("detail", "API Error"),
+            "message": "Permission denied",
+        }
+    elif response and isinstance(response.data, dict):
+        response.data = {"message": response.data.get("detail", "API Error")}
+    else:
+        response.data = {"message": "API Error"}
 
-    def list(self, ignore_patterns):
-        """Override the list method to add ignore patterns."""
-        return super().list(add_ignores(ignore_patterns))
-
-
-class AppDirectoriesFinderIgnore(finders.AppDirectoriesFinder):
-    """Custom AppDirectoriesFinder that ignores certain patterns."""
-
-    def list(self, ignore_patterns):
-        """Override the list method to add ignore patterns."""
-        return super().list(add_ignores(ignore_patterns))
-
-
-class DefaultStorageFinderIgnore(finders.DefaultStorageFinder):
-    """Custom DefaultStorageFinder that ignores certain patterns."""
-
-    def list(self, ignore_patterns):
-        """Override the list method to add ignore patterns."""
-        return super().list(add_ignores(ignore_patterns))
+    return response
