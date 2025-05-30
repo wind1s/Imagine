@@ -84,7 +84,12 @@ function ImageManager() {
         <ul>
           {images.map((img) => (
             <li key={img.id}>
-              <img src={img.image_url} alt={`Uploaded ${img.id}`} width="100" />
+              <img
+                src={`${apiServerUrl}/media/${img.id}`}
+                loading="lazy"
+                alt={`Uploaded ${img.id}`}
+                width="100"
+              />
               <p>Size: {img.size} bytes</p>
               <button onClick={() => deleteImage(img.id)}>Delete</button>
             </li>
