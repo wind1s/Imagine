@@ -9,7 +9,6 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import datetime
 import os
 from pathlib import Path
 
@@ -26,8 +25,11 @@ SECRET_KEY = "django-insecure-zu=j07#$@=)ns@p(!q9h0dq6xl1o6^y0kp95uy!ta)!6+_x!j$
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+ROOT_URLCONF = "app.urls"
+# Prefix for all URLs. Configured in webserver to proxy requests to django.
 FORCE_SCRIPT_NAME = "/api/v1"
-ALLOWED_HOSTS = ["localhost"]
+ALLOWED_HOSTS = ["*"]
+# Enable webserver proxy to pass the Host header
 USE_X_FORWARDED_HOST = True
 
 # Application definition
@@ -39,11 +41,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "rest_framework",
     "corsheaders",
+    "rest_framework",
+    "messages_api",
+    "image",
 ]
 
 MIDDLEWARE = [
+    "app.middleware.Auth0Middleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -52,41 +57,38 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "csp.middleware.CSPMiddleware",
 ]
 
-# Django REST Framework settings
 REST_FRAMEWORK = {
-    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
-    "DEFAULT_PARSER_CLASSES": ("rest_framework.parsers.JSONParser",),
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        # Session auth for admin access
-        "rest_framework.authentication.SessionAuthentication",
-        # JWT for api access
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
+    "EXCEPTION_HANDLER": "app.utils.api_exception_handler",
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTTokenUserAuthentication",
+    ],
 }
+
+AUTH0_DOMAIN = os.getenv("AUTH0_DOMAIN", None)
+assert AUTH0_DOMAIN, "AUTH0_DOMAIN environment variable is not set."
+AUTH0_AUDIENCE = os.getenv("AUTH0_AUDIENCE", None)
+assert AUTH0_AUDIENCE, "AUTH0_AUDIENCE environment variable is not set."
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": datetime.timedelta(minutes=1),
-    "REFRESH_TOKEN_LIFETIME": datetime.timedelta(hours=1),
-    "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": True,
-    # To allow some wiggleroom for clients to retireve new tokens. This accounts for unsynced clocks and network delay.
-    "LEEWAY": 60,
-    "AUTH_HEADER_TYPES": ("Bearer",),
-    "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
+    "ALGORITHM": "RS256",
+    "JWK_URL": f"https://{AUTH0_DOMAIN}/.well-known/jwks.json",
+    "AUDIENCE": AUTH0_AUDIENCE,
+    "ISSUER": f"https://{AUTH0_DOMAIN}/",
+    "USER_ID_CLAIM": "sub",
+    "AUTH_TOKEN_CLASSES": ("app.tokens.Auth0Token",),
 }
-
 # CORS settings
 CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_METHODS = [
-    "DELETE",
-    "GET",
-    "OPTIONS",
-    "PATCH",
-    "POST",
-]
-ROOT_URLCONF = "app.urls"
+CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
+
+CSP_FRAME_ANCESTORS = "'none'"
 
 TEMPLATES = [
     {
@@ -158,12 +160,9 @@ STATIC_URL = f"{FORCE_SCRIPT_NAME}/static/"
 
 STATICFILES_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
 
-STATICFILES_FINDERS = [
-    "app.utils.FileSystemFinderIgnore",
-    "app.utils.AppDirectoriesFinderIgnore",
-]
-
-STATICFILES_FINDERS_IGNORE = ["*rest_framework*"]
+# Media files
+MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_URL = f"{FORCE_SCRIPT_NAME}/media/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

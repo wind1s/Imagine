@@ -17,8 +17,17 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+
+from .views import ProtectedMediaView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("messages/", include("messages_api.urls")),
+    path("images/", include("image.urls")),
+    path(
+        "media/<uuid:id>",
+        ProtectedMediaView.as_view(),
+        name="protected_media",
+    ),
 ]
