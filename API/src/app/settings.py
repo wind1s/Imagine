@@ -61,13 +61,31 @@ MIDDLEWARE = [
     "csp.middleware.CSPMiddleware",
 ]
 
+# Add logging to debug authentication issues
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "loggers": {
+        "app.authentication": {
+            "handlers": ["console"],
+            "level": "DEBUG",
+            "propagate": True,
+        },
+    },
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
     "EXCEPTION_HANDLER": "app.utils.api_exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTTokenUserAuthentication",
+        "app.authentication.Auth0JWTAuthentication",
     ],
 }
 
@@ -84,6 +102,7 @@ SIMPLE_JWT = {
     "USER_ID_CLAIM": "sub",
     "AUTH_TOKEN_CLASSES": ("app.tokens.Auth0Token",),
 }
+
 # CORS settings
 CORS_ORIGIN_ALLOW_ALL = True
 CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
