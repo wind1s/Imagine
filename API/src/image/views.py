@@ -1,5 +1,7 @@
 """Module for image view endpoints."""
 
+import os
+
 from rest_framework import status
 from rest_framework.generics import GenericAPIView
 from rest_framework.mixins import ListModelMixin
@@ -56,7 +58,11 @@ class ImageDetailView(GenericAPIView):
         return Response(serializer.data)
 
     def delete(self, request, pk, *args, **kwargs):
-        """Delete an image instance and return a 204 no content response."""
+        """Delete an image instance and its associated file."""
         image = self.get_object(pk)
+        # Remove the image file from the file system.
+        file_path = image.image.path  # adjust the attribute if needed.
+        if os.path.exists(file_path):
+            os.remove(file_path)
         image.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
