@@ -1,14 +1,18 @@
 ---
+import { ClientRouter, fade } from "astro:transitions";
 ---
 
-<html lang="en">
+<html lang="en" transition:name="root" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width" />
     <title>Imagine</title>
+    <ClientRouter />
   </head>
-  <body>
-    <slot/>
+  <body >
+    <main style="max-width: 1200px; margin: 0 auto; padding: 2rem 1rem;" transition:animate={fade({ duration: "0.16s" })}>
+      <slot />
+    </main>
   </body>
 </html>
