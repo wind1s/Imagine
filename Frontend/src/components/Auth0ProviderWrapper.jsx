@@ -21,9 +21,12 @@ const Auth0ProviderWrapper = ({ children }) => {
       authorizationParams={{
         redirect_uri: redirect_uri,
         audience: audience,
+        scope: "openid profile email offline_access",
       }}
       onRedirectCallback={onRedirectCallback}
       cacheLocation="localstorage"
+      useRefreshTokens={true}
+      useRefreshTokensFallback={true}
     >
       {children}
     </Auth0Provider>
