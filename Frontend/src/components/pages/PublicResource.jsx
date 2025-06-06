@@ -1,5 +1,5 @@
 import CodeSnippet from "../CodeSnippet"
-import PageLayout from "../../layout/PageLayout"
+import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import { useEffect, useState } from "react"
 import { getPublicResource } from "../../services/Message.service"
 
@@ -51,9 +51,9 @@ const PublicMessageContent = () => {
 }
 
 const PublicResource = () => (
-  <PageLayout>
+  <Auth0ProviderConfigured>
     <PublicMessageContent />
-  </PageLayout>
+  </Auth0ProviderConfigured>
 )
 
 export default PublicResource

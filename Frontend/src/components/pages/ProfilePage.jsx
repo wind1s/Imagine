@@ -1,6 +1,6 @@
 import { useAuth0 } from "@auth0/auth0-react"
 import CodeSnippet from "../CodeSnippet"
-import PageLayout from "../../layout/PageLayout"
+import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import PageLoader from "../PageLoader"
 import LoginButton from "../buttons/LoginButton"
 import SignupButton from "../buttons/SignupButton"
@@ -41,9 +41,9 @@ const ReactProfilePage = () => {
 }
 
 const ProfilePage = () => (
-  <PageLayout>
+  <Auth0ProviderConfigured>
     <ReactProfilePage />
-  </PageLayout>
+  </Auth0ProviderConfigured>
 )
 
 export default ProfilePage

@@ -1,11 +1,11 @@
 ---
-import PageLayout from '../layout/PageLayout';
+import Auth0ProviderConfigured from '../components/Auth0ProviderConfigured';
 import HeroBanner from '../components/HeroBanner';
 import BaseLayout from '../layout/BaseLayout.astro';
 ---
 
 <BaseLayout title="Home">
-	<PageLayout client:only>
+	<Auth0ProviderConfigured client:only>
 		<HeroBanner />
-	</PageLayout>
+	</Auth0ProviderConfigured>
 </BaseLayout>

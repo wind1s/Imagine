@@ -1,5 +1,5 @@
 import CodeSnippet from "../CodeSnippet"
-import PageLayout from "../../layout/PageLayout"
+import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import { useEffect, useState } from "react"
 import { getAdminResource } from "../../services/Message.service"
 import { useAuth0 } from "@auth0/auth0-react"
@@ -57,9 +57,9 @@ const AdminMessageContent = () => {
 }
 
 const AdminResource = () => (
-  <PageLayout>
+  <Auth0ProviderConfigured>
     <AdminMessageContent />
-  </PageLayout>
+  </Auth0ProviderConfigured>
 )
 
 export default AdminResource

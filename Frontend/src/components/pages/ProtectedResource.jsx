@@ -1,5 +1,5 @@
 import CodeSnippet from "../CodeSnippet"
-import PageLayout from "../../layout/PageLayout"
+import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import { useEffect, useState } from "react"
 import { getProtectedResource } from "../../services/Message.service"
 import { useAuth0 } from "@auth0/auth0-react"
@@ -54,9 +54,9 @@ const ProtectedMessageContent = () => {
 }
 
 const ProtectedResource = () => (
-  <PageLayout>
+  <Auth0ProviderConfigured>
     <ProtectedMessageContent />
-  </PageLayout>
+  </Auth0ProviderConfigured>
 )
 
 export default ProtectedResource

@@ -1,6 +1,5 @@
-//import React from "react"
 import { useAuth0 } from "@auth0/auth0-react"
-import PageLayout from "../../layout/PageLayout"
+import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 
 const ReactCallbackPage = () => {
   const { error } = useAuth0()
@@ -22,9 +21,9 @@ const ReactCallbackPage = () => {
 }
 
 const CallbackPage = () => (
-  <PageLayout>
+  <Auth0ProviderConfigured>
     <ReactCallbackPage />
-  </PageLayout>
+  </Auth0ProviderConfigured>
 )
 
 export default CallbackPage

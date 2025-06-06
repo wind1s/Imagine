@@ -1,6 +1,18 @@
-import { Auth0Provider } from "@auth0/auth0-react"
+import { useEffect } from "react"
+import { Auth0Provider, useAuth0 } from "@auth0/auth0-react"
+import { auth0User } from "../store"
 
-const Auth0ProviderWrapper = ({ children }) => {
+const Auth0SharedStore = ({ children }) => {
+  const { user } = useAuth0()
+
+  useEffect(() => {
+    auth0User.set(user)
+  }, [user])
+
+  return children
+}
+
+const Auth0ProviderConfigured = ({ children }) => {
   const domain = import.meta.env.AUTH0_DOMAIN
   const clientId = import.meta.env.AUTH0_CLIENT_ID
   const audience = import.meta.env.AUTH0_AUDIENCE
@@ -28,9 +40,9 @@ const Auth0ProviderWrapper = ({ children }) => {
       useRefreshTokens={true}
       useRefreshTokensFallback={true}
     >
-      {children}
+      <Auth0SharedStore>{children}</Auth0SharedStore>
     </Auth0Provider>
   )
 }
 
-export default Auth0ProviderWrapper
+export default Auth0ProviderConfigured
