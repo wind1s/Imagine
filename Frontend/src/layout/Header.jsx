@@ -34,7 +34,7 @@ const Header = () => {
   return (
     <header className="p-2 shadow-md rounded">
       <nav className="flex gap-2 justify-between items-center">
-        <div class="tooltip tooltip-bottom" data-tip="Homepage">
+        <div className="tooltip tooltip-bottom" data-tip="Homepage">
           <Hyperlink path="/" className="avatar">
             <div className="w-16 ring-accent ring-offset-base-100 ring-3 ring-offset-2 rounded-full">
               <img src="https://cdn.auth0.com/blog/developer-hub/react-logo.svg" alt="Home logo" />
