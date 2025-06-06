@@ -55,7 +55,7 @@ const Header = () => {
             Administrator
           </Hyperlink>
         </div>
-        <div class="tooltip tooltip-bottom" data-tip="View profile">
+        <div className="tooltip tooltip-bottom" data-tip="View profile">
           <Hyperlink path="/profile" className="avatar">
             <div className="w-16 ring-accent ring-offset-base-100 ring-3 ring-offset-2 rounded-full">
               {avatar}
