@@ -14,7 +14,11 @@ const LoginButton = () => {
     })
   }
 
-  return <button onClick={handleLogin}>Log In</button>
+  return (
+    <button className="btn btn-secondary link link-hover" onClick={handleLogin}>
+      Log In
+    </button>
+  )
 }
 
 export default LoginButton
