@@ -1,7 +1,7 @@
-import CodeSnippet from "../components/CodeSnippet"
-import PageLayout from "../layout/PageLayout"
+import CodeSnippet from "../CodeSnippet"
+import PageLayout from "../../layout/PageLayout"
 import { useEffect, useState } from "react"
-import { getAdminResource } from "../services/Message.service"
+import { getAdminResource } from "../../services/Message.service"
 import { useAuth0 } from "@auth0/auth0-react"
 
 const AdminMessageContent = () => {

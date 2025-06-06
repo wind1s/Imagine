@@ -1,7 +1,7 @@
-import CodeSnippet from "../components/CodeSnippet"
-import PageLayout from "../layout/PageLayout"
+import CodeSnippet from "../CodeSnippet"
+import PageLayout from "../../layout/PageLayout"
 import { useEffect, useState } from "react"
-import { getPublicResource } from "../services/Message.service"
+import { getPublicResource } from "../../services/Message.service"
 
 const PublicMessageContent = () => {
   const [message, setMessage] = useState("")

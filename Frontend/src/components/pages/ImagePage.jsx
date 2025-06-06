@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import PageLayout from "../layout/PageLayout"
+import PageLayout from "../../layout/PageLayout"
 
 const apiServerUrl = import.meta.env.API_URL
 

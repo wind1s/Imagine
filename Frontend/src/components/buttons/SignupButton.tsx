@@ -12,7 +12,11 @@ const SignupButton = () => {
     })
   }
 
-  return <button onClick={handleSignUp}>Sign Up</button>
+  return (
+    <button className="btn btn-secondary link link-hover" onClick={handleSignUp}>
+      Sign Up
+    </button>
+  )
 }
 
 export default SignupButton
