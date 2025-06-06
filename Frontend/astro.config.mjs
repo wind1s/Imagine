@@ -2,6 +2,8 @@
 import { defineConfig } from "astro/config"
 import react from "@astrojs/react"
 import sitemap from "@astrojs/sitemap"
+import tailwindcss from "@tailwindcss/vite"
+import node from "@astrojs/node"
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8000
 
@@ -30,7 +32,15 @@ export default defineConfig({
         port: PORT,
       },
     },
+    plugins: [tailwindcss()],
   },
 
   integrations: [react(), sitemap()],
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: "hover",
+  },
+  adapter: node({
+    mode: "standalone",
+  }),
 })

@@ -1,12 +1,9 @@
 ---
-import PageLayout from "../layout/PageLayout"
 import BaseLayout from "../layout/BaseLayout.astro"
 ---
 
-<BaseLayout>
-  <PageLayout client:only>
-    <div>
-      <h1>Not Found</h1>
+<BaseLayout title="Not Found">
+    <div class="flex flex-col items-center justify-center">
+      <h1><strong>Not Found</strong></h1>
     </div>
-  </PageLayout>
 </BaseLayout>

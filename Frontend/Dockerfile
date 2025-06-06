@@ -13,4 +13,5 @@ RUN npm install
 EXPOSE 80
 
 # Run the development server
+#CMD ["sh", "-c", "npm run build && npm run preview"]
 CMD ["npm", "run", "dev"]

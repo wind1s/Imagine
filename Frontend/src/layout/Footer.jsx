@@ -1,4 +1,3 @@
-import React from "react"
 import Hyperlink from "../components/Hyperlink"
 
 const resourceList = [
@@ -16,9 +15,9 @@ const resourceList = [
   },
 ]
 
-const PageFooter = () => {
+const Footer = () => {
   return (
-    <footer>
+    <footer className="p-2 shadow-md rounded">
       <div>
         <div>
           <div>
@@ -39,4 +38,4 @@ const PageFooter = () => {
   )
 }
 
-export default PageFooter
+export default Footer
