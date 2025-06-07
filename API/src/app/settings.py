@@ -43,7 +43,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "PIL",
     "messages_api",
+    "album",
     "image",
 ]
 
@@ -82,11 +84,17 @@ LOGGING = {
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
     ],
     "EXCEPTION_HANDLER": "app.utils.api_exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "app.authentication.Auth0JWTAuthentication",
     ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    # "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    # "PAGE_SIZE": 20,
 }
 
 AUTH0_DOMAIN = os.getenv("AUTH0_DOMAIN", None)
@@ -105,7 +113,7 @@ SIMPLE_JWT = {
 
 # CORS settings
 CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
+CORS_ALLOW_METHODS = ["GET", "OPTIONS", "HEAD", "DELETE", "PATCH", "POST", "PUT"]
 
 CSP_FRAME_ANCESTORS = "'none'"
 

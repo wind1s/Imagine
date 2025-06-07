@@ -1,22 +1,179 @@
-"""Module serializers for handling UploadedImage serialization."""
+"""Serializers for handling images in the application."""
 
-from rest_framework import serializers
+from app.permissions import get_object_permission
+from app.serializers import UserSerializer
+from django.contrib.auth.models import User
+from django.db import transaction
+from PIL import Image as PILImage
+from rest_framework.serializers import (
+    CharField,
+    ModelSerializer,
+    SerializerMethodField,
+    ValidationError,
+)
 
-from .models import UploadedImage
+from .models import Image, ImagePermission
 
 
-class UploadedImageSerializer(serializers.ModelSerializer):
-    """Serializer for the UploadedImage model."""
-
-    image = serializers.ImageField(write_only=True)
-    size = serializers.SerializerMethodField()
+class ImageUploadSerializer(ModelSerializer):
+    """Serializer for handling image uploads."""
 
     class Meta:
-        """Metadata configuration for the serializer."""
+        """Serializer metadata for ImageUploadSerializer."""
 
-        model = UploadedImage
-        fields = ["id", "image", "uploaded_at", "size"]
+        model = Image
+        fields = ["image", "name"]
 
-    def get_size(self, obj):
-        """Return the size of the image if it exists, otherwise None."""
-        return obj.image.size if obj.image else None
+    def create(self, validated_data):
+        """Create a new Image instance with metadata extracted from the uploaded image file."""
+        image_file = validated_data["image"]
+
+        # Extract image metadata
+        with PILImage.open(image_file) as img:
+            width, height = img.size
+
+        validated_data.update(
+            {
+                "width": width,
+                "height": height,
+                "owner": self.context["request"].user,
+            }
+        )
+
+        return super().create(validated_data)
+
+
+class ImagePermissionSerializer(ModelSerializer):
+    """Serializer for handling image permission details for images."""
+
+    user = UserSerializer(read_only=True)
+    username = CharField(write_only=True)
+
+    class Meta:
+        """Serializer metadata for ImagePermissionSerializer."""
+
+        model = ImagePermission
+        fields = ["user", "username", "permission"]
+
+    def validate_username(self, value):
+        """Validate that the username exists."""
+        try:
+            User.objects.get(username=value)
+        except User.DoesNotExist:
+            raise ValidationError(
+                f"User with username '{value}' does not exist."
+            ) from None
+        return value
+
+    def create(self, validated_data):
+        """Override create to handle username lookup."""
+        username = validated_data.pop("username")
+        user = User.objects.get(username=username)
+        validated_data["user"] = user
+        return super().create(validated_data)
+
+
+class ImageSerializer(ModelSerializer):
+    """Serializer for the Image model, providing representation of the image, its owner, visibility, permissions, dimensions, and computed user permission."""
+
+    owner = UserSerializer(read_only=True)
+    permissions = ImagePermissionSerializer(many=True, read_only=True)
+    user_permission = SerializerMethodField()
+
+    class Meta:
+        """Metadata for the ImageSerializer serializer."""
+
+        model = Image
+        fields = [
+            "id",
+            "name",
+            "owner",
+            "visibility",
+            "permissions",
+            "width",
+            "height",
+            "user_permission",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "owner",
+            "width",
+            "height",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_user_permission(self, obj):
+        """Return current user's permission level for this album."""
+        request = self.context["request"]
+
+        return get_object_permission(request, obj)
+
+
+class ImageUpdateSerializer(ModelSerializer):
+    """Serializer for updating field of images."""
+
+    permissions = ImagePermissionSerializer(many=True, required=False)
+
+    class Meta:
+        """Metadata for the ImageUpdateSerializer serializer."""
+
+        model = Image
+        fields = ["name", "permissions"]
+
+    def update(self, instance, validated_data):
+        """Update the Image instance with the provided validated data and adjust permissions based on the request method."""
+        request = self.context["request"]
+        method = request.method
+        permissions_data = validated_data.pop("permissions", None)
+
+        # Update simple fields like name
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        instance.save()
+
+        if permissions_data is not None:
+            if method == "PUT":
+                self._replace_permissions(instance, permissions_data)
+            elif method == "PATCH":
+                self._merge_permissions(instance, permissions_data)
+
+        return instance
+
+    def _replace_permissions(self, image, new_permissions):
+        """Fully replace permissions (used for PUT)."""
+        with transaction.atomic():
+            image.permissions.exclude(user=image.owner).delete()
+            self._apply_permissions(image, new_permissions)
+
+    def _merge_permissions(self, image, patch_permissions):
+        """Partial update permissions (used for PATCH)."""
+        with transaction.atomic():
+            self._apply_permissions(image, patch_permissions)
+
+    def _apply_permissions(self, image, permissions_data):
+        """Create or update permissions, prevent assigning to owner."""
+        owner_username = image.owner.username
+        existing = {perm.user.username: perm for perm in image.permissions.all()}
+
+        for perm_data in permissions_data:
+            username = perm_data["username"]
+            permission_level = perm_data["permission"]
+
+            if username == owner_username:
+                raise ValidationError("Cannot assign permission to the image owner.")
+
+            user = User.objects.get(username=username)
+
+            if username in existing:
+                perm = existing[username]
+                if perm.permission != permission_level:
+                    perm.permission = permission_level
+                    perm.save()
+            else:
+                ImagePermission.objects.create(
+                    image=image, user=user, permission=permission_level
+                )

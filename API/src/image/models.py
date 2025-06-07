@@ -5,6 +5,10 @@ import os
 import uuid
 from datetime import datetime
 
+from album.models import Album
+from app.permissions import IsAdminOrOwnerOrHasPermission
+from django.contrib.auth.models import User
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.deconstruct import deconstructible
 
@@ -38,14 +42,62 @@ class SmartImagePath:
         )
 
 
-smart_image_path = SmartImagePath()
+upload_to = SmartImagePath()
 
 
-class UploadedImage(models.Model):
-    """Model representing an uploaded image."""
+class Image(models.Model):
+    """Model representing an uploaded image with metadata and associations."""
 
-    id = models.UUIDField(
-        primary_key=True, default=uuid.uuid4, editable=False, unique=True
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(
+        max_length=255, blank=True
+    )  # This is the editable name field
+    image = models.ImageField(
+        upload_to=upload_to,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=["jpg", "jpeg", "png", "gif", "webp"]
+            )
+        ],
     )
-    image = models.ImageField(upload_to=smart_image_path)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="owned_images"
+    )
+    albums = models.ManyToManyField(Album, related_name="images", blank=True)
+    visibility = models.CharField(
+        max_length=10,
+        choices=IsAdminOrOwnerOrHasPermission.VISIBILITY_TYPES,
+        default="private",
+    )
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """Metadata for the Image model."""
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        """Return a string representation of the image."""
+        return f"{self.name or 'Untitled'} - {self.owner.username}"
+
+
+class ImagePermission(models.Model):
+    """Model representing a permission granted to a user for an image."""
+
+    image = models.ForeignKey(
+        Image, on_delete=models.CASCADE, related_name="permissions"
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    permission = models.CharField(
+        max_length=10,
+        choices=IsAdminOrOwnerOrHasPermission.PERMISSION_TYPES,
+        default="read",
+    )
+
+    class Meta:
+        """Metadata for ImagePermission."""
+
+        unique_together = ["image", "user"]
