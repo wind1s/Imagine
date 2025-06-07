@@ -1,11 +1,13 @@
-"""URL configurations for the image app."""
+"""URLs configuration for the image API."""
 
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-from .views import ImageDetailView, ImageListView, ImageUploadView
+from . import views
+
+router = DefaultRouter()
+router.register(r"images", views.ImageViewSet, basename="image")
 
 urlpatterns = [
-    path("", ImageUploadView.as_view(), name="image-upload"),
-    path("<uuid:pk>/", ImageDetailView.as_view(), name="image-detail"),
-    path("list/", ImageListView.as_view(), name="image-list"),
+    path("", include(router.urls)),
 ]

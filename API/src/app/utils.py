@@ -18,3 +18,17 @@ def api_exception_handler(exc, context=None):
         response.data = {"message": "API Error"}
 
     return response
+
+
+def is_admin(request):
+    """Determine if the user is an admin either by Django staff/superuser status or Auth token permissions."""
+    user = request.user
+    is_django_admin = user and (user.is_staff or user.is_superruser)
+    auth = request.auth
+    is_auth_admin = auth and "role:admin" in auth.get("permissions", [])
+    return is_django_admin or is_auth_admin
+
+
+def is_owner_or_admin(request, obj):
+    """Return True if the current user is either the owner of the object or an admin."""
+    return obj.owner == request.user or is_admin(request)
