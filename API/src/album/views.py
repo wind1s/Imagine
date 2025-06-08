@@ -55,18 +55,17 @@ class AlbumViewSet(viewsets.ModelViewSet):
         """Get all images in this album."""
         album = self.get_object()
 
-        # If the image is in an album, all users who have access to that album can see it.
         images = album.images.all()
 
-        # user = request.user
-        ## Now get images based on user's image permissions
-        # if is_owner_or_admin(request, album):
-        #    images = album.images.all()
-        # else:
-        #    # Regular users see images they own or have permissions to, or public images
-        #    images = album.images.filter(
-        #        Q(owner=user) | Q(permissions__user=user) | Q(visibility="public")
-        #    ).distinct()
+        # Apply limit if provided as a query parameter
+        limit_param = request.query_params.get("limit")
+        if limit_param is not None:
+            try:
+                limit = int(limit_param)
+                if limit > 0:
+                    images = images[:limit]
+            except ValueError:
+                pass
 
         serializer = ImageSerializer(images, many=True, context={"request": request})
         return Response(serializer.data)
