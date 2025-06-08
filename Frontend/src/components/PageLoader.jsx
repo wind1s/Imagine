@@ -1,7 +1,5 @@
-import React from "react"
-
 const PageLoader = () => {
-  return <div className="skeleton items-center h-screen v-screen"></div>
+  return <div className="skeleton items-center h-full w-full"></div>
 }
 
 export default PageLoader
