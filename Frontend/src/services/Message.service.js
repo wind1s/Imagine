@@ -1,5 +1,3 @@
-import { callExternalApi } from "./Api.service"
-
 const apiServerUrl = import.meta.env.API_URL
 
 export const getPublicResource = async () => {
