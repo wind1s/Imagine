@@ -23,7 +23,7 @@ def api_exception_handler(exc, context=None):
 def is_admin(request):
     """Determine if the user is an admin either by Django staff/superuser status or Auth token permissions."""
     user = request.user
-    is_django_admin = user and (user.is_staff or user.is_superruser)
+    is_django_admin = user and (user.is_staff or user.is_superuser)
     auth = request.auth
     is_auth_admin = auth and "role:admin" in auth.get("permissions", [])
     return is_django_admin or is_auth_admin

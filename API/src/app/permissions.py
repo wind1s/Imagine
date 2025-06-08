@@ -18,7 +18,7 @@ class HasPermission(IsAuthenticated):
             and self.permission in request.auth.get("permissions", [])
         )
 
-    def has_object_permission(self, request, view):
+    def has_object_permission(self, request, view, obj):
         """All checks are made by has_permission."""
         return True
 
@@ -44,7 +44,7 @@ class IsAdminOrOwnerOrHasPermission(IsAuthenticated):
         ("public", "Public"),
     ]
 
-    def has_object_permission(self, request, obj):
+    def has_object_permission(self, request, view, obj):
         """Objects require permissions, visibility and owner fields."""
         if not all(
             hasattr(obj, attr) for attr in ("permissions", "visibility", "owner")
