@@ -1,93 +1,75 @@
-import { use, useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef } from "react"
 import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import LazyApiImage from "../LazyApiImage"
-
-const apiServerUrl = import.meta.env.API_URL
+import { useAuth0 } from "@auth0/auth0-react"
+import imageApi from "../../services/ImageApi.service.js"
 
 function ImageManager() {
   const [images, setImages] = useState([])
-  const [selectedFile, setSelectedFile] = useState(null)
+  const [selectedFiles, setSelectedFiles] = useState([])
   const [loadedImages, setLoadedImages] = useState(new Set())
   const [currentImage, setCurrentImage] = useState(null)
   const scrollPositionRef = useRef({ x: 0, y: 0 })
+  const { getAccessTokenSilently } = useAuth0()
 
   // Only fetch image list (metadata), not the actual images
   const fetchImageList = async () => {
-    try {
-      const res = await fetch(`${apiServerUrl}/images/list`, {
-        method: "GET",
-      })
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await imageApi.list(accessToken)
 
-      if (res.ok) {
-        const newImages = await res.json()
-        setImages((prevImages) => {
-          const uniqueImages = newImages.filter(
-            (img) => !prevImages.some((prev) => prev.id === img.id),
-          )
-          return [...prevImages, ...uniqueImages]
-        })
-      } else {
-        console.error("Failed to fetch images")
+    if (data) {
+      setImages((prevImages) => {
+        const uniqueImages = data.filter((img) => !prevImages.some((prev) => prev.id === img.id))
+        return [...prevImages, ...uniqueImages]
+      })
+    }
+
+    if (error) {
+      console.log("Failed to list images", JSON.stringify(error, null, 2))
+    }
+  }
+
+  // Upload image
+  const uploadImage = async () => {
+    if (selectedFiles.length === 0) return
+
+    const accessToken = await getAccessTokenSilently()
+    const uploaded = await imageApi.upload(accessToken, selectedFiles)
+
+    if (uploaded) {
+      // TODO: Check error object and signal if an image had an upload error.
+      setImages((prev) => [...prev, ...uploaded.map((item) => item.data)])
+      setSelectedFiles([])
+    }
+  }
+
+  // Delete image
+  const deleteImage = async (id) => {
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await imageApi.delete(accessToken, id)
+    console.log(data, error)
+
+    if (data) {
+      setImages((prev) => prev.filter((img) => img.id !== id))
+      setLoadedImages((prev) => {
+        const newSet = new Set(prev)
+        newSet.delete(id)
+        return newSet
+      })
+      // Close modal if we're deleting the currently viewed image
+      if (currentImage && currentImage.id === id) {
+        closeModal()
       }
-    } catch (err) {
-      console.error(err)
+    }
+
+    if (error) {
+      console.log("Failed to delete image", JSON.stringify(error, null, 2))
     }
   }
 
   // Track which images have been loaded
   const handleImageLoad = (id) => {
     setLoadedImages((prev) => new Set([...prev, id]))
-  }
-
-  // Upload image
-  const uploadImage = async () => {
-    if (!selectedFile) return
-
-    const formData = new FormData()
-    formData.append("image", selectedFile)
-
-    try {
-      const res = await fetch(`${apiServerUrl}/images/`, {
-        method: "POST",
-        body: formData,
-      })
-
-      if (res.ok) {
-        const newImage = await res.json()
-        setImages((prev) => [...prev, newImage])
-        setSelectedFile(null)
-      } else {
-        console.error("Failed to upload image")
-      }
-    } catch (err) {
-      console.error(err)
-    }
-  }
-
-  // Delete image
-  const deleteImage = async (id) => {
-    try {
-      const res = await fetch(`${apiServerUrl}/images/${id}/`, {
-        method: "DELETE",
-      })
-
-      if (res.ok) {
-        setImages((prev) => prev.filter((img) => img.id !== id))
-        setLoadedImages((prev) => {
-          const newSet = new Set(prev)
-          newSet.delete(id)
-          return newSet
-        })
-        // Close modal if we're deleting the currently viewed image
-        if (currentImage && currentImage.id === id) {
-          closeModal()
-        }
-      } else {
-        console.error("Failed to delete image")
-      }
-    } catch (err) {
-      console.error(err)
-    }
   }
 
   // Save scroll position before opening modal
@@ -133,25 +115,13 @@ function ImageManager() {
     }
   }
 
-  const setCurrentImageFromHash = (hash) => {
+  const triggerModalOnHashChange = () => {
+    const hash = window.location.hash
     const imageId = hash.startsWith("#") ? hash.substring(1) : hash
     if (imageId) {
-      const matchingImage = images.find((image) => image.id === imageId)
-      if (matchingImage) {
-        saveScrollPosition()
-        setCurrentImage(matchingImage)
-        const dialog = document.getElementById(imageModalElementId)
-        if (dialog) {
-          dialog.showModal()
-        }
-      }
+      openModal(imageId)
     } else {
-      // No hash means close modal
-      const dialog = document.getElementById(imageModalElementId)
-      if (dialog && dialog.open) {
-        dialog.close()
-      }
-      setCurrentImage(null)
+      closeModal()
     }
   }
 
@@ -166,12 +136,12 @@ function ImageManager() {
 
     // Set initial image from hash if present
     if (window.location.hash) {
-      setCurrentImageFromHash(window.location.hash)
+      triggerModalOnHashChange()
     }
 
     // Listen for hash changes
     const onHashChange = () => {
-      setCurrentImageFromHash(window.location.hash)
+      triggerModalOnHashChange()
     }
 
     window.addEventListener("hashchange", onHashChange)
@@ -188,8 +158,9 @@ function ImageManager() {
       <input
         type="file"
         accept="image/*"
-        onChange={(e) => setSelectedFile(e.target.files[0])}
+        onChange={(e) => setSelectedFiles(e.target.files)}
         className="btn btn-md btn-success"
+        multiple
       />
       <button onClick={uploadImage} className="btn btn-md btn-success">
         Upload
@@ -204,13 +175,13 @@ function ImageManager() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {images.map((img, index) => (
             <div key={index} className="flex flex-col space-y-2">
-              <div className="aspect-square overflow-hidden rounded-lg bg-gray-100">
+              <div className="cursor-pointer aspect-square overflow-hidden rounded-lg bg-gray-100 object-cover hover:scale-105 transition-transform duration-200">
                 <LazyApiImage
-                  id={img.id}
+                  imageId={img.id}
                   onLoad={handleImageLoad}
                   loadedImages={loadedImages}
                   onClick={() => openModal(img.id)}
-                  className="cursor-pointer w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                  className="w-full h-full "
                 />
               </div>
             </div>
@@ -229,14 +200,11 @@ function ImageManager() {
             <>
               <h3 className="font-bold text-lg">Image {currentImage.id}</h3>
               <LazyApiImage
-                id={currentImage.id}
+                imageId={currentImage.id}
                 onLoad={handleImageLoad}
                 loadedImages={loadedImages}
-                className="w-full"
+                className="w-full h-full"
               />
-              <div className="text-sm text-gray-600">
-                <p>Size: {currentImage.size} bytes</p>
-              </div>
               <button
                 onClick={() => deleteImage(currentImage.id)}
                 className="btn btn-sm btn-error btn-outline w-full"
