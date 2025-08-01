@@ -22,7 +22,8 @@ class ImageUploadSerializer(ModelSerializer):
         """Serializer metadata for ImageUploadSerializer."""
 
         model = Image
-        fields = ["image", "name"]
+        fields = ["id", "image"]
+        extra_kwargs = {"image": {"write_only": True}}
 
     def create(self, validated_data):
         """Create a new Image instance with metadata extracted from the uploaded image file."""

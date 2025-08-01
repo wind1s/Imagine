@@ -65,6 +65,7 @@ class ImageViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         """Save a new image instance and associate it with the current user."""
+        serializer.is_valid(raise_exception=True)
         serializer.save(owner=self.request.user)
 
     def destroy(self, request, *args, **kwargs):
