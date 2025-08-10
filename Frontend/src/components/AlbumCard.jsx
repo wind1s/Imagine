@@ -12,7 +12,6 @@ const AlbumCard = ({ albumData }) => {
   const { getAccessTokenSilently } = useAuth0()
   const [modalOpen, setModalOpen] = useState(false)
   const [previewImages, setPreviewImages] = useState([])
-  const [loadedImages, setLoadedImages] = useState(new Set())
 
   const retrieveAlbumImages = async (id) => {
     const accessToken = await getAccessTokenSilently()
@@ -41,26 +40,14 @@ const AlbumCard = ({ albumData }) => {
       <div className="absolute right-[0%] top-[0%] z-10 scale-106 transition-all duration-400 ease-in-out group-hover:-rotate-6">
         <div className="card bg-neutral-content border-1 w-60 h-60">
           <figure className="rounded-box w-full h-full object-cover">
-            {previewImages[2]?.id && (
-              <LazyApiImage
-                imageId={previewImages[2]?.id}
-                setLoadedImages={setLoadedImages}
-                loadedImages={loadedImages}
-              />
-            )}
+            {previewImages[2]?.id && <LazyApiImage imageId={previewImages[2]?.id} />}
           </figure>
         </div>
       </div>
       <div className="absolute right-[5%] top-[5%] z-20 scale-103 transition-all duration-470 ease-in-out group-hover:-rotate-3">
         <div className="card bg-neutral-content border-1 w-60 h-60">
           <figure className="rounded-box w-full h-full object-cover">
-            {previewImages[1]?.id && (
-              <LazyApiImage
-                imageId={previewImages[1].id}
-                setLoadedImages={setLoadedImages}
-                loadedImages={loadedImages}
-              />
-            )}
+            {previewImages[1]?.id && <LazyApiImage imageId={previewImages[1].id} />}
           </figure>
         </div>
       </div>
@@ -102,11 +89,7 @@ const AlbumCard = ({ albumData }) => {
           <figure className="rounded-box w-full h-full object-cover">
             <Hyperlink href={`/albums/${albumId}`} className="no-underline">
               {previewImages[0]?.id ? (
-                <LazyApiImage
-                  imageId={previewImages[0].id}
-                  setLoadedImages={setLoadedImages}
-                  loadedImages={loadedImages}
-                />
+                <LazyApiImage imageId={previewImages[0].id} />
               ) : (
                 <svg
                   viewBox="0 0 64 64"

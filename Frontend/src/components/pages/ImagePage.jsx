@@ -10,7 +10,6 @@ const allImagesName = import.meta.env.ALL_IMAGES_NAME
 function ImageManager({ albumId }) {
   const [images, setImages] = useState([])
   const [selectedFiles, setSelectedFiles] = useState([])
-  const [loadedImages, setLoadedImages] = useState(new Set())
   const [currentImage, setCurrentImage] = useState(null)
   const [albumMetadata, setAlbumMetadata] = useState(null)
   const scrollPositionRef = useRef({ x: 0, y: 0 })
@@ -85,11 +84,7 @@ function ImageManager({ albumId }) {
     }
 
     setImages((prev) => prev.filter((img) => img.id !== id))
-    setLoadedImages((prev) => {
-      const newSet = new Set(prev)
-      newSet.delete(id)
-      return newSet
-    })
+
     // Close modal if we're deleting the currently viewed image
     if (currentImage && currentImage.id === id) {
       closeModal()
@@ -206,8 +201,6 @@ function ImageManager({ albumId }) {
               <div className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 ">
                 <LazyApiImage
                   imageId={img.id}
-                  setLoadedImages={setLoadedImages}
-                  loadedImages={loadedImages}
                   onClick={() => openModal(img.id)}
                   className="w-full h-full "
                 />
@@ -239,12 +232,7 @@ function ImageManager({ albumId }) {
               >
                 Delete
               </button>
-              <LazyApiImage
-                imageId={currentImage.id}
-                setLoadedImages={setLoadedImages}
-                loadedImages={loadedImages}
-                className="w-full h-full"
-              />
+              <LazyApiImage imageId={currentImage.id} className="w-full h-full" />
             </>
           )}
         </div>
