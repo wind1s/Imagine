@@ -4,12 +4,13 @@ import LazyApiImage from "../LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
 import imageApi from "../../services/ImageApi.service.js"
 
-function ImageManager() {
+function ImageManager({ albumId }) {
   const [images, setImages] = useState([])
   const [selectedFiles, setSelectedFiles] = useState([])
   const [loadedImages, setLoadedImages] = useState(new Set())
   const [currentImage, setCurrentImage] = useState(null)
   const scrollPositionRef = useRef({ x: 0, y: 0 })
+  const fileInputRef = useRef(null)
   const { getAccessTokenSilently } = useAuth0()
 
   // Only fetch image list (metadata), not the actual images
@@ -40,6 +41,9 @@ function ImageManager() {
       // TODO: Check error object and signal if an image had an upload error.
       setImages((prev) => [...prev, ...uploaded.map((item) => item.data)])
       setSelectedFiles([])
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
     }
   }
 
@@ -65,11 +69,6 @@ function ImageManager() {
     if (error) {
       console.log("Failed to delete image", JSON.stringify(error, null, 2))
     }
-  }
-
-  // Track which images have been loaded
-  const handleImageLoad = (id) => {
-    setLoadedImages((prev) => new Set([...prev, id]))
   }
 
   // Save scroll position before opening modal
@@ -152,15 +151,13 @@ function ImageManager() {
 
   return (
     <div>
-      <h2>
-        <strong>Upload Image</strong>
-      </h2>
       <input
         type="file"
         accept="image/*"
         onChange={(e) => setSelectedFiles(e.target.files)}
         className="btn btn-md btn-success"
         multiple
+        ref={fileInputRef}
       />
       <button onClick={uploadImage} className="btn btn-md btn-success">
         Upload
@@ -178,7 +175,7 @@ function ImageManager() {
               <div className="cursor-pointer aspect-square overflow-hidden rounded-lg bg-gray-100 object-cover hover:scale-105 transition-transform duration-200">
                 <LazyApiImage
                   imageId={img.id}
-                  onLoad={handleImageLoad}
+                  setLoadedImages={setLoadedImages}
                   loadedImages={loadedImages}
                   onClick={() => openModal(img.id)}
                   className="w-full h-full "
@@ -201,7 +198,7 @@ function ImageManager() {
               <h3 className="font-bold text-lg">Image {currentImage.id}</h3>
               <LazyApiImage
                 imageId={currentImage.id}
-                onLoad={handleImageLoad}
+                setLoadedImages={setLoadedImages}
                 loadedImages={loadedImages}
                 className="w-full h-full"
               />
@@ -219,9 +216,9 @@ function ImageManager() {
   )
 }
 
-const ImagePage = () => (
+const ImagePage = ({ albumId }) => (
   <Auth0ProviderConfigured>
-    <ImageManager />
+    <ImageManager albumId={albumId} />
   </Auth0ProviderConfigured>
 )
 

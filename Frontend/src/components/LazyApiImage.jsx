@@ -22,7 +22,10 @@ const LazyApiImage = ({ children, imageId, ...attr }) => {
       if (error) {
       }
     }
-    fetchImage()
+
+    if (imageId) {
+      fetchImage()
+    }
 
     // Cleanup the blob URL when component unmounts or imageId changes
     return () => {
