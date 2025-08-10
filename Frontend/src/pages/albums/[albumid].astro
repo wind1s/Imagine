@@ -1,0 +1,12 @@
+---
+import ImagePage from '../../components/pages/ImagePage';
+import BaseLayout from '../../layout/BaseLayout.astro';
+const { albumId } = Astro.params;
+---
+
+<BaseLayout title="Album">
+  <ImagePage albumId={albumId} client:only/>
+</BaseLayout>
+
+
+
