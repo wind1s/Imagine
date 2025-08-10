@@ -3,30 +3,54 @@ import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import LazyApiImage from "../LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
 import imageApi from "../../services/ImageApi.service.js"
+import albumApi from "../../services/AlbumApi.service.js"
+import { all } from "axios"
+const allImagesName = import.meta.env.ALL_IMAGES_NAME
 
-function ImageManager() {
+function ImageManager({ albumId }) {
   const [images, setImages] = useState([])
   const [selectedFiles, setSelectedFiles] = useState([])
   const [loadedImages, setLoadedImages] = useState(new Set())
   const [currentImage, setCurrentImage] = useState(null)
+  const [albumMetadata, setAlbumMetadata] = useState(null)
   const scrollPositionRef = useRef({ x: 0, y: 0 })
+  const fileInputRef = useRef(null)
   const { getAccessTokenSilently } = useAuth0()
 
-  // Only fetch image list (metadata), not the actual images
-  const fetchImageList = async () => {
+  const fetchAlbumMetadata = async () => {
+    if (albumId == allImagesName) return
+
     const accessToken = await getAccessTokenSilently()
-    const { data, error } = await imageApi.list(accessToken)
-
-    if (data) {
-      setImages((prevImages) => {
-        const uniqueImages = data.filter((img) => !prevImages.some((prev) => prev.id === img.id))
-        return [...prevImages, ...uniqueImages]
-      })
-    }
-
+    const { data, error } = await albumApi.retrieve(accessToken, albumId)
     if (error) {
-      console.log("Failed to list images", JSON.stringify(error, null, 2))
+      console.log("Failed to retrieve album metadata", JSON.stringify(error, null, 2))
+      return
     }
+
+    setAlbumMetadata(data)
+  }
+
+  // Only fetch image list (metadata), not the actual images
+  const fetchAlbumImages = async () => {
+    const accessToken = await getAccessTokenSilently()
+
+    let apiCallback = null
+    if (albumId == allImagesName) {
+      apiCallback = imageApi.list
+    } else {
+      apiCallback = albumApi.retrieveImages
+    }
+
+    const { data, error } = await apiCallback(accessToken, albumId)
+    if (error) {
+      console.log("Failed to retrieve album images", JSON.stringify(error, null, 2))
+      return
+    }
+
+    setImages((prevImages) => {
+      const uniqueImages = data.filter((img) => !prevImages.some((prev) => prev.id === img.id))
+      return [...prevImages, ...uniqueImages]
+    })
   }
 
   // Upload image
@@ -34,12 +58,19 @@ function ImageManager() {
     if (selectedFiles.length === 0) return
 
     const accessToken = await getAccessTokenSilently()
-    const uploaded = await imageApi.upload(accessToken, selectedFiles)
+    const uploaded = await imageApi.upload(
+      accessToken,
+      selectedFiles,
+      albumId == allImagesName ? null : albumId,
+    )
 
     if (uploaded) {
       // TODO: Check error object and signal if an image had an upload error.
       setImages((prev) => [...prev, ...uploaded.map((item) => item.data)])
       setSelectedFiles([])
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
     }
   }
 
@@ -47,29 +78,22 @@ function ImageManager() {
   const deleteImage = async (id) => {
     const accessToken = await getAccessTokenSilently()
     const { data, error } = await imageApi.delete(accessToken, id)
-    console.log(data, error)
-
-    if (data) {
-      setImages((prev) => prev.filter((img) => img.id !== id))
-      setLoadedImages((prev) => {
-        const newSet = new Set(prev)
-        newSet.delete(id)
-        return newSet
-      })
-      // Close modal if we're deleting the currently viewed image
-      if (currentImage && currentImage.id === id) {
-        closeModal()
-      }
-    }
 
     if (error) {
       console.log("Failed to delete image", JSON.stringify(error, null, 2))
+      return
     }
-  }
 
-  // Track which images have been loaded
-  const handleImageLoad = (id) => {
-    setLoadedImages((prev) => new Set([...prev, id]))
+    setImages((prev) => prev.filter((img) => img.id !== id))
+    setLoadedImages((prev) => {
+      const newSet = new Set(prev)
+      newSet.delete(id)
+      return newSet
+    })
+    // Close modal if we're deleting the currently viewed image
+    if (currentImage && currentImage.id === id) {
+      closeModal()
+    }
   }
 
   // Save scroll position before opening modal
@@ -127,7 +151,8 @@ function ImageManager() {
 
   // Handle hash changes and initial load
   useEffect(() => {
-    fetchImageList()
+    fetchAlbumImages()
+    fetchAlbumMetadata()
   }, [])
 
   // Handle hash changes after images are loaded
@@ -151,34 +176,37 @@ function ImageManager() {
   }, [images])
 
   return (
-    <div>
-      <h2>
-        <strong>Upload Image</strong>
-      </h2>
+    <div className="p-4 space-y-4">
+      <h1 className="font-bold text-xl">
+        <strong>
+          {albumId == allImagesName ? "My Images" : `Album - ${albumMetadata?.name}`}{" "}
+        </strong>
+      </h1>
       <input
         type="file"
         accept="image/*"
         onChange={(e) => setSelectedFiles(e.target.files)}
         className="btn btn-md btn-success"
         multiple
+        ref={fileInputRef}
       />
       <button onClick={uploadImage} className="btn btn-md btn-success">
         Upload
       </button>
 
-      <h1>
-        <strong>Uploaded Images</strong>
-      </h1>
       {images.length === 0 ? (
-        <p>No images uploaded.</p>
+        <p className="font-bold text-xl">
+          This album has no images. <br />
+          Upload some by clicking above!
+        </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {images.map((img, index) => (
             <div key={index} className="flex flex-col space-y-2">
-              <div className="cursor-pointer aspect-square overflow-hidden rounded-lg bg-gray-100 object-cover hover:scale-105 transition-transform duration-200">
+              <div className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 ">
                 <LazyApiImage
                   imageId={img.id}
-                  onLoad={handleImageLoad}
+                  setLoadedImages={setLoadedImages}
                   loadedImages={loadedImages}
                   onClick={() => openModal(img.id)}
                   className="w-full h-full "
@@ -198,19 +226,25 @@ function ImageManager() {
           </form>
           {currentImage && (
             <>
-              <h3 className="font-bold text-lg">Image {currentImage.id}</h3>
-              <LazyApiImage
-                imageId={currentImage.id}
-                onLoad={handleImageLoad}
-                loadedImages={loadedImages}
-                className="w-full h-full"
-              />
+              <h3 className="font-bold text-xl">Image {currentImage?.name}</h3>
+              <button
+                onClick={() => null}
+                className="btn btn-sm btn-info text-info-content mt-4 mb-4"
+              >
+                Rename
+              </button>
               <button
                 onClick={() => deleteImage(currentImage.id)}
-                className="btn btn-sm btn-error btn-outline w-full"
+                className="btn btn-sm btn-error text-error-content mt-4 mb-4"
               >
                 Delete
               </button>
+              <LazyApiImage
+                imageId={currentImage.id}
+                setLoadedImages={setLoadedImages}
+                loadedImages={loadedImages}
+                className="w-full h-full"
+              />
             </>
           )}
         </div>
@@ -219,9 +253,9 @@ function ImageManager() {
   )
 }
 
-const ImagePage = () => (
+const ImagePage = ({ albumId }) => (
   <Auth0ProviderConfigured>
-    <ImageManager />
+    <ImageManager albumId={albumId} />
   </Auth0ProviderConfigured>
 )
 

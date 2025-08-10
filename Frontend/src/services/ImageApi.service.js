@@ -24,7 +24,7 @@ const createImageApiService = () => {
    * @param {import("axios").AxiosRequestConfig} [config] - Optional axios config, e.g. onUploadProgress.
    * @returns {Promise<import("./Api.service").ApiResponse<T>[]>}
    */
-  const upload = async (accessToken, files, config = {}) => {
+  const upload = async (accessToken, files, albumId, config = {}) => {
     config = {
       url: "/",
       method: "POST",
@@ -42,6 +42,9 @@ const createImageApiService = () => {
       const formData = new FormData()
       formData.append("image", file)
       formData.append("name", file.name)
+      if (albumId) {
+        formData.append("album_id", albumId)
+      }
       config.data = formData
 
       const res = await api(config)

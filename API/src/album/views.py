@@ -2,6 +2,7 @@
 
 from app.permissions import IsAdminOrOwnerOrHasPermission
 from app.utils import is_admin
+from django.conf import settings
 from django.db.models import Q
 from image.serializers import ImageSerializer
 from rest_framework import viewsets
@@ -23,9 +24,11 @@ class AlbumViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Return the queryset of albums accessible by the user."""
-        # Admin users see everything
+        base_queryset = Album.objects.exclude(name=settings.ALL_IMAGES_NAME)
+
+        # Admin users see everything except the excluded album
         if is_admin(self.request):
-            return Album.objects.all()
+            return base_queryset
 
         user = self.request.user
 
@@ -38,7 +41,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
         # Combine both
         query = owned_albums | shared_albums
 
-        return Album.objects.filter(query).distinct()
+        return base_queryset.filter(query).distinct()
 
     def get_serializer_class(self):
         """Return the serializer class based on the view's action."""

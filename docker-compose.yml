@@ -34,6 +34,7 @@ services:
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
       AUTH0_REDIRECT_URI: ${AUTH0_REDIRECT_URI}
       API_URL: ${API_URL}
+      ALL_IMAGES_NAME: ${ALL_IMAGES_NAME}
     volumes:
       - ./Frontend:/srv/frontend
     networks:
@@ -58,6 +59,7 @@ services:
       POSTGRES_PORT: ${POSTGRES_PORT}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
+      ALL_IMAGES_NAME: ${ALL_IMAGES_NAME}
     volumes:
       - ./API/src:/srv/api
     networks:

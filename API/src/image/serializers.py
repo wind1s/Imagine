@@ -1,7 +1,9 @@
 """Serializers for handling images in the application."""
 
+from album.models import Album
 from app.permissions import get_object_permission
 from app.serializers import UserSerializer
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from PIL import Image as PILImage
@@ -9,6 +11,7 @@ from rest_framework.serializers import (
     CharField,
     ModelSerializer,
     SerializerMethodField,
+    UUIDField,
     ValidationError,
 )
 
@@ -18,15 +21,18 @@ from .models import Image, ImagePermission
 class ImageUploadSerializer(ModelSerializer):
     """Serializer for handling image uploads."""
 
+    album_id = UUIDField(write_only=True, required=False, allow_null=True)
+
     class Meta:
         """Serializer metadata for ImageUploadSerializer."""
 
         model = Image
-        fields = ["id", "image"]
+        fields = ["id", "image", "album_id"]
         extra_kwargs = {"image": {"write_only": True}}
 
     def create(self, validated_data):
         """Create a new Image instance with metadata extracted from the uploaded image file."""
+        album_id = validated_data.pop("album_id", None)
         image_file = validated_data["image"]
 
         # Extract image metadata
@@ -41,7 +47,23 @@ class ImageUploadSerializer(ModelSerializer):
             }
         )
 
-        return super().create(validated_data)
+        image_instance = super().create(validated_data)
+
+        # Assign album
+        if album_id:
+            try:
+                album = Album.objects.get(id=album_id)
+            except Album.DoesNotExist:
+                raise ValidationError({"album_id": "Album not found."}) from None
+
+            image_instance.albums.add(album)
+
+        all_images_album, _ = Album.objects.get_or_create(
+            owner=self.context["request"].user, name=settings.ALL_IMAGES_NAME
+        )
+        image_instance.albums.add(all_images_album)
+
+        return image_instance
 
 
 class ImagePermissionSerializer(ModelSerializer):

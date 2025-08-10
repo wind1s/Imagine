@@ -58,6 +58,27 @@ const createAlbumApiService = () => {
     },
 
     /**
+     * Create a new album
+     * @param {string} accessToken - Authorization token.
+     * @param {string} data - Data for the new album
+     * @param {import("axios").AxiosRequestConfig} [config] - Optional axios config, e.g. onUploadProgress.
+     * @returns {Promise<import("./Api.service").ApiResponse<T>[]>}
+     */
+    create: (accessToken, name, config = {}) => {
+      config = {
+        url: "/",
+        method: "POST",
+        data: { name: name },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        ...config,
+      }
+
+      return api(config)
+    },
+
+    /**
      * Update all album metadata
      * @param {string} accessToken - Authorization token.
      * @param {string} id - ID for the album to update
@@ -129,17 +150,16 @@ const createAlbumApiService = () => {
      * @param {import("axios").AxiosRequestConfig} [config] - Optional axios config, e.g. onUploadProgress.
      * @returns {Promise<import("./Api.service").ApiResponse<T>>}
      */
-    retrieveImages: (accessToken, id, params = {}, config = {}) => {
+    retrieveImages: (accessToken, id, query = {}, config = {}) => {
       config = {
+        ...config,
         url: `/${id}/images/`,
         method: "GET",
-        params: params,
+        params: query,
         headers: {
           Authorization: `Bearer ${accessToken}`,
-          Accept: "image/*",
+          ...(config.headers || {}),
         },
-        responseType: "blob", // important to get raw binary
-        ...config,
       }
 
       return api(config)

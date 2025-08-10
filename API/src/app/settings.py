@@ -26,6 +26,9 @@ SECRET_KEY = "django-insecure-zu=j07#$@=)ns@p(!q9h0dq6xl1o6^y0kp95uy!ta)!6+_x!j$
 DEBUG = True
 
 ROOT_URLCONF = "app.urls"
+
+ALL_IMAGES_NAME = os.getenv("ALL_IMAGES_NAME", "myimages")
+
 # Prefix for all URLs. Configured in webserver to proxy requests to django.
 FORCE_SCRIPT_NAME = "/api/v1"
 ALLOWED_HOSTS = ["*"]

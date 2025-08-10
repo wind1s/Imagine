@@ -66,6 +66,7 @@ class AlbumSerializer(ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "owner", "created_at", "updated_at"]
+        extra_kwargs = {"visibility": {"required": False}}
 
     def get_user_permission(self, obj):
         """Return current user's permission level for this album."""
@@ -83,7 +84,7 @@ class AlbumUpdateSerializer(ModelSerializer):
         """Meta information for AlbumUpdateSerializer."""
 
         model = Album
-        fields = ["name", "permissions"]
+        fields = ["name", "visibility", "permissions"]
 
     def update(self, instance, validated_data):
         """Update an album instance using the validated data."""

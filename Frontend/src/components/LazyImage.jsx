@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from "react"
 
 // Improved LazyApiImage with intersection observer and loaded state tracking
-const LazyImage = ({ children, imageId, onLoad, loadedImages, ...attr }) => {
+const LazyImage = ({ children, imageId, setLoadedImages, loadedImages, ...attr }) => {
   const [isInView, setIsInView] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const imgRef = useRef(null)
-  const hasBeenLoaded = loadedImages?.has(imageId)
+  let hasBeenLoaded = loadedImages?.has(imageId)
 
   useEffect(() => {
     if (hasBeenLoaded) {
@@ -21,8 +21,8 @@ const LazyImage = ({ children, imageId, onLoad, loadedImages, ...attr }) => {
         }
       },
       {
-        threshold: 0.1, // Trigger when 10% visible
-        rootMargin: "50px", // Start loading 50px before entering view
+        threshold: 0.2, // Trigger when 20% visible
+        rootMargin: "30px", // Start loading 30px before entering view
       },
     )
 
@@ -35,7 +35,7 @@ const LazyImage = ({ children, imageId, onLoad, loadedImages, ...attr }) => {
 
   const handleLoad = () => {
     setIsLoaded(true)
-    onLoad?.(imageId)
+    setLoadedImages((prev) => new Set([...prev, imageId]))
   }
 
   return (

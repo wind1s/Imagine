@@ -22,6 +22,7 @@ export default defineConfig({
       "import.meta.env.AUTH0_AUDIENCE": JSON.stringify(process.env.AUTH0_AUDIENCE),
       "import.meta.env.AUTH0_REDIRECT_URI": JSON.stringify(process.env.AUTH0_REDIRECT_URI),
       "import.meta.env.API_URL": JSON.stringify(process.env.API_URL),
+      "import.meta.env.ALL_IMAGES_NAME": JSON.stringify(process.env.ALL_IMAGES_NAME),
     },
     server: {
       host: true, // listen on all interfaces
