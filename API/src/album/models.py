@@ -11,7 +11,9 @@ class Album(models.Model):
     """Model representing an image album with metadata and associations."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=255)  # This is the editable name field
+    name = models.CharField(
+        max_length=255, default="Untitled Album"
+    )  # This is the editable name field
     owner = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="owned_albums"
     )
