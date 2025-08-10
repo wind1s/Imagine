@@ -39,7 +39,7 @@ const Header = () => {
         <div className="tooltip tooltip-bottom" data-tip="Homepage">
           <Hyperlink href="/" className="avatar">
             <div className="w-16 ring-accent ring-offset-base-100 ring-3 ring-offset-2 rounded-full">
-              <img src="https://cdn.auth0.com/blog/developer-hub/react-logo.svg" alt="Home logo" />
+              <img src="/favicon.png" alt="Home logo" />
             </div>
           </Hyperlink>
         </div>

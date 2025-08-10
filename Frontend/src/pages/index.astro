@@ -1,11 +1,19 @@
 ---
 import Auth0ProviderConfigured from '../components/Auth0ProviderConfigured';
-import HeroBanner from '../components/HeroBanner';
+import Hyperlink from '../components/Hyperlink';
 import BaseLayout from '../layout/BaseLayout.astro';
 ---
 
 <BaseLayout title="Home">
 	<Auth0ProviderConfigured client:only>
-		<HeroBanner />
+		<div>
+      <h1 class="font-bold text-xl">
+        <strong>Imagine</strong>
+      </h1>
+      <p class="text-neutral-content text-lg">
+        A place to store and share your images with friends and family. <br />
+        Start by creating an <Hyperlink href="/albums/" className="underline">album</Hyperlink> a and uploading your first image!
+      </p>
+    </div>
 	</Auth0ProviderConfigured>
 </BaseLayout>
