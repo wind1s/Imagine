@@ -28,7 +28,7 @@ const Footer = () => {
           <div>
             {resourceList.map((resource, index) => (
               <div key={index}>
-                <Hyperlink path={resource.path}>{resource.label}</Hyperlink>
+                <Hyperlink href={resource.path}>{resource.label}</Hyperlink>
               </div>
             ))}
           </div>

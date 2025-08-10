@@ -4,6 +4,8 @@ import { auth0User } from "../store"
 import Hyperlink from "../components/Hyperlink"
 
 const Header = () => {
+  const allImagesName = import.meta.env.ALL_IMAGES_NAME
+
   const user = useStore(auth0User)
   const [hasMounted, setHasMounted] = useState(false)
 
@@ -35,28 +37,31 @@ const Header = () => {
     <header className="p-2 shadow-md rounded">
       <nav className="flex gap-2 justify-between items-center">
         <div className="tooltip tooltip-bottom" data-tip="Homepage">
-          <Hyperlink path="/" className="avatar">
+          <Hyperlink href="/" className="avatar">
             <div className="w-16 ring-accent ring-offset-base-100 ring-3 ring-offset-2 rounded-full">
               <img src="https://cdn.auth0.com/blog/developer-hub/react-logo.svg" alt="Home logo" />
             </div>
           </Hyperlink>
         </div>
         <div className="flex gap-2">
-          <Hyperlink path="/image" className="btn btn-primary">
+          <Hyperlink href={`/albums/${allImagesName}`} className="btn btn-primary">
             Images
           </Hyperlink>
-          <Hyperlink path="/public" className="btn btn-primary">
+          <Hyperlink href="/albums" className="btn btn-primary">
+            Albums
+          </Hyperlink>
+          <Hyperlink href="/public" className="btn btn-primary">
             Public
           </Hyperlink>
-          <Hyperlink path="/protected" className="btn btn-primary">
+          <Hyperlink href="/protected" className="btn btn-primary">
             Protected
           </Hyperlink>
-          <Hyperlink path="/administrator" className="btn btn-primary">
+          <Hyperlink href="/administrator" className="btn btn-primary">
             Administrator
           </Hyperlink>
         </div>
         <div className="tooltip tooltip-bottom" data-tip="View profile">
-          <Hyperlink path="/profile" className="avatar">
+          <Hyperlink href="/profile" className="avatar">
             <div className="w-16 ring-accent ring-offset-base-100 ring-3 ring-offset-2 rounded-full">
               {avatar}
             </div>

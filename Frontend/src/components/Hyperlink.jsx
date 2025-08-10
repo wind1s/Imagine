@@ -1,9 +1,9 @@
-const Hyperlink = ({ path, children, className = "" }) => {
-  const isExternal = /^[a-z][a-z\d+\-.]*:\/\//i.test(path)
+const Hyperlink = ({ href, children, className = "" }) => {
+  const isExternal = /^[a-z][a-z\d+\-.]*:\/\//i.test(href)
 
   return (
     <a
-      href={path}
+      href={href}
       className={`link link-hover ${className}`}
       target={isExternal ? "_blank" : undefined}
       rel={isExternal ? "noopener noreferrer" : undefined}
