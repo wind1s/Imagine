@@ -21,8 +21,8 @@ const LazyImage = ({ children, imageId, setLoadedImages, loadedImages, ...attr }
         }
       },
       {
-        threshold: 0.1, // Trigger when 10% visible
-        rootMargin: "50px", // Start loading 50px before entering view
+        threshold: 0.2, // Trigger when 20% visible
+        rootMargin: "30px", // Start loading 30px before entering view
       },
     )
 

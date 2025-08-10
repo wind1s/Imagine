@@ -51,7 +51,7 @@ function AlbumManager() {
     }
 
     if (error) {
-      console.log("Failed to delete image", JSON.stringify(error, null, 2))
+      console.log("Failed to delete album", JSON.stringify(error, null, 2))
     }
   }
 
@@ -61,8 +61,8 @@ function AlbumManager() {
   }, [])
 
   return (
-    <div>
-      <h1>
+    <div className="p-4 space-y-4">
+      <h1 className="font-bold text-xl">
         <strong>Albums</strong>
       </h1>
       <input
