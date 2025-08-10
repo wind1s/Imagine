@@ -19,7 +19,6 @@ const AlbumCard = ({ albumData }) => {
     const { data, error } = await albumApi.retrieveImages(accessToken, id, { limit: 3 })
 
     if (data) {
-      console.log(data)
       setPreviewImages([...data])
     }
 
@@ -41,39 +40,27 @@ const AlbumCard = ({ albumData }) => {
     <div className={`relative w-56 h-56 m-8 ${modalOpen ? "" : "group cursor-pointer"}`}>
       <div className="absolute right-[0%] top-[0%] z-10 scale-106 transition-all duration-400 ease-in-out group-hover:-rotate-6">
         <div className="card bg-neutral-content border-1 w-60 h-60">
-          <figure>
-            {previewImages[2]?.id ? (
+          <figure className="rounded-box w-full h-full object-cover">
+            {previewImages[2]?.id && (
               <LazyApiImage
                 imageId={previewImages[2]?.id}
                 setLoadedImages={setLoadedImages}
                 loadedImages={loadedImages}
-                className="rounded-box w-full h-full object-cover"
               />
-            ) : (
-              <svg
-                viewBox="0 0 64 64"
-                className="rounded-box w-full h-full object-cover"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-label="Placeholder"
-              >
-                <rect width="64" height="64" fill="#e5e7eb" />
-                <text x="50%" y="50%" textAnchor="middle" dy=".3em" fontSize="14" fill="#9ca3af">
-                  No Image
-                </text>
-              </svg>
             )}
           </figure>
         </div>
       </div>
       <div className="absolute right-[5%] top-[5%] z-20 scale-103 transition-all duration-470 ease-in-out group-hover:-rotate-3">
         <div className="card bg-neutral-content border-1 w-60 h-60">
-          <figure>
-            <LazyApiImage
-              imageId={previewImages[1]?.id}
-              setLoadedImages={setLoadedImages}
-              loadedImages={loadedImages}
-              className="rounded-box w-full h-full object-cover"
-            />
+          <figure className="rounded-box w-full h-full object-cover">
+            {previewImages[1]?.id && (
+              <LazyApiImage
+                imageId={previewImages[1].id}
+                setLoadedImages={setLoadedImages}
+                loadedImages={loadedImages}
+              />
+            )}
           </figure>
         </div>
       </div>
@@ -112,20 +99,19 @@ const AlbumCard = ({ albumData }) => {
               </form>
             </dialog>
           </div>
-          <figure>
+          <figure className="rounded-box w-full h-full object-cover">
             <Hyperlink href={`/albums/${albumId}`} className="no-underline">
               {previewImages[0]?.id ? (
                 <LazyApiImage
                   imageId={previewImages[0].id}
                   setLoadedImages={setLoadedImages}
                   loadedImages={loadedImages}
-                  className="rounded-box w-full h-full object-cover"
                 />
               ) : (
                 <svg
                   viewBox="0 0 64 64"
+                  xmlns="https://www.w3.org/2000/svg"
                   className="rounded-box w-full h-full object-cover"
-                  xmlns="http://www.w3.org/2000/svg"
                   aria-label="Placeholder"
                 >
                   <rect width="64" height="64" fill="#e5e7eb" />

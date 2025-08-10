@@ -55,13 +55,14 @@ class ImageUploadSerializer(ModelSerializer):
                 album = Album.objects.get(id=album_id)
             except Album.DoesNotExist:
                 raise ValidationError({"album_id": "Album not found."}) from None
-        else:
-            # Use 'myalbum' for the user
-            album, _ = Album.objects.get_or_create(
-                owner=self.context["request"].user, name=settings.ALL_IMAGES_NAME
-            )
 
-        image_instance.albums.add(album)
+            image_instance.albums.add(album)
+
+        all_images_album, _ = Album.objects.get_or_create(
+            owner=self.context["request"].user, name=settings.ALL_IMAGES_NAME
+        )
+        image_instance.albums.add(all_images_album)
+
         return image_instance
 
 
