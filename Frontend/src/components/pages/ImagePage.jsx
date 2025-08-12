@@ -190,21 +190,23 @@ function ImageManager({ albumId }) {
           {albumId == allImagesName ? "My Images" : `Album - ${albumMetadata?.name}`}{" "}
         </strong>
       </h1>
-      <input
-        type="file"
-        accept="image/*"
-        onChange={(e) => setSelectedFiles(e.target.files)}
-        className="btn btn-md btn-secondary"
-        multiple
-        ref={fileInputRef}
-      />
-      <button
-        onClick={uploadImage}
-        className="btn btn-md btn-success"
-        disabled={selectedFiles.length === 0}
-      >
-        Upload
-      </button>
+      <div className="flex flex-row items-center gap-2 ">
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => setSelectedFiles(e.target.files)}
+          className="btn btn-md btn-secondary"
+          multiple
+          ref={fileInputRef}
+        />
+        <button
+          onClick={uploadImage}
+          className="btn btn-md btn-success"
+          disabled={selectedFiles.length === 0}
+        >
+          Upload
+        </button>
+      </div>
 
       {images.length === 0 ? (
         <p className="font-bold text-xl">

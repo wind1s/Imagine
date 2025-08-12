@@ -32,12 +32,12 @@ function AlbumManager() {
     const accessToken = await getAccessTokenSilently()
     const { data, error } = await albumApi.create(accessToken, name)
 
-    if (data) {
-      setAlbums((prev) => [...prev, data])
-    } else if (error) {
+    if (error) {
       console.log("Failed to create album", JSON.stringify(error, null, 2))
+      return
     }
 
+    setAlbums((prev) => [...prev, data])
     setAlbumName("")
   }
 
@@ -51,21 +51,23 @@ function AlbumManager() {
       <h1 className="font-bold text-xl">
         <strong>Albums</strong>
       </h1>
-      <input
-        type="text"
-        placeholder="Album Name"
-        value={albumName}
-        onChange={(e) => setAlbumName(e.target.value)}
-        className="input input-bordered"
-        required
-      />
-      <button
-        onClick={() => createAlbum(albumName)}
-        disabled={albumName === ""}
-        className="btn btn-md btn-success"
-      >
-        Create Album
-      </button>
+      <div className="flex flex-row items-center gap-2 mt-2">
+        <input
+          type="text"
+          placeholder="Album Name"
+          value={albumName}
+          onChange={(e) => setAlbumName(e.target.value)}
+          className="input input-bordered"
+          required
+        />
+        <button
+          onClick={() => createAlbum(albumName)}
+          disabled={albumName === ""}
+          className="btn btn-md btn-success"
+        >
+          Create Album
+        </button>
+      </div>
       {albums.length === 0 ? (
         <p>No albums found</p>
       ) : (
