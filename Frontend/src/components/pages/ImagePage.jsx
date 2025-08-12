@@ -91,6 +91,18 @@ function ImageManager({ albumId }) {
     }
   }
 
+  const renameImage = async (id, newName) => {
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await imageApi.partialUpdate(accessToken, id, { name: newName })
+
+    if (error) {
+      console.log("Failed to rename image", JSON.stringify(error, null, 2))
+      return
+    }
+
+    setImages((prev) => prev.map((img) => (img.id === id ? { ...img, name: newName } : img)))
+  }
+
   // Save scroll position before opening modal
   const saveScrollPosition = () => {
     scrollPositionRef.current = {
@@ -219,9 +231,9 @@ function ImageManager({ albumId }) {
           </form>
           {currentImage && (
             <>
-              <h3 className="font-bold text-xl">Image {currentImage?.name}</h3>
+              <h3 className="font-bold text-xl">{currentImage?.name}</h3>
               <button
-                onClick={() => null}
+                onClick={() => renameImage(currentImage.id, prompt("New name:", currentImage.name))}
                 className="btn btn-sm btn-info text-info-content mt-4 mb-4"
               >
                 Rename
@@ -232,7 +244,10 @@ function ImageManager({ albumId }) {
               >
                 Delete
               </button>
-              <LazyApiImage imageId={currentImage.id} className="w-full h-full" />
+              <LazyApiImage
+                imageId={currentImage.id}
+                className="max-w-full max-h-full object-contain mx-auto"
+              />
             </>
           )}
         </div>

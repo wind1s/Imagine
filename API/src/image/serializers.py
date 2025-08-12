@@ -138,13 +138,16 @@ class ImageSerializer(ModelSerializer):
 class ImageUpdateSerializer(ModelSerializer):
     """Serializer for updating field of images."""
 
-    permissions = ImagePermissionSerializer(many=True, required=False)
+    permissions = ImagePermissionSerializer(many=True, required=False, write_only=True)
 
     class Meta:
         """Metadata for the ImageUpdateSerializer serializer."""
 
         model = Image
         fields = ["name", "permissions"]
+        extra_kwargs = {
+            "name": {"allow_blank": False, "write_only": True},
+        }
 
     def update(self, instance, validated_data):
         """Update the Image instance with the provided validated data and adjust permissions based on the request method."""
