@@ -215,9 +215,9 @@ function ImageManager({ albumId }) {
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {images.map((img, index) => (
+          {images.map((img) => (
             <div
-              key={index}
+              key={img.id}
               onClick={() => openModal(img.id)}
               className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 "
             >

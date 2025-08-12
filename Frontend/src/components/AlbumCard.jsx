@@ -22,7 +22,9 @@ const AlbumCard = ({ albumData, setAlbums }) => {
       console.log("Failed to delete album", JSON.stringify(error, null, 2))
     }
 
-    setAlbums((prev) => prev.filter((img) => img.id !== albumId))
+    setPreviewImages([])
+    setAlbums((prev) => prev.filter((alb) => alb.id !== albumId))
+    setModalOpen(false)
   }
 
   const renameAlbum = async (newName) => {

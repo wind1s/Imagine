@@ -16,7 +16,7 @@ function AlbumManager() {
 
     if (data) {
       setAlbums((prevAlbums) => {
-        const uniqueAlbums = data.filter((img) => !prevAlbums.some((prev) => prev.id === img.id))
+        const uniqueAlbums = data.filter((alb) => !prevAlbums.some((prev) => prev.id === alb.id))
         return [...prevAlbums, ...uniqueAlbums]
       })
     }
@@ -72,10 +72,8 @@ function AlbumManager() {
         <p>No albums found</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-8">
-          {albums.map((alb, index) => (
-            <div key={index} className="flex flex-col space-y-2">
-              <AlbumCard albumData={alb} setAlbums={setAlbums} className="w-full h-full" />
-            </div>
+          {albums.map((alb) => (
+            <AlbumCard key={alb.id} albumData={alb} setAlbums={setAlbums} />
           ))}
         </div>
       )}
