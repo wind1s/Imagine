@@ -47,7 +47,6 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "PIL",
-    "messages_api",
     "album",
     "image",
 ]

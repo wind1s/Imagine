@@ -21,7 +21,6 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("messages/", include("messages_api.urls")),
     path("", include("image.urls")),
     path("", include("album.urls")),
 ]
