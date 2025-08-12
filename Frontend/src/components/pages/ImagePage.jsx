@@ -12,7 +12,7 @@ function ImageManager({ albumId }) {
   const [selectedFiles, setSelectedFiles] = useState([])
   const [currentImage, setCurrentImage] = useState(null)
   const [albumMetadata, setAlbumMetadata] = useState(null)
-  const [imageName, setImageName] = useState("")
+  const [imageRename, setImageRename] = useState("")
   const scrollPositionRef = useRef({ x: 0, y: 0 })
   const fileInputRef = useRef(null)
   const { getAccessTokenSilently } = useAuth0()
@@ -239,17 +239,15 @@ function ImageManager({ albumId }) {
                 <input
                   type="text"
                   placeholder="New name"
-                  value={imageName}
-                  onChange={(e) => setImageName(e.target.value)}
+                  value={imageRename}
+                  onChange={(e) => setImageRename(e.target.value)}
                   className="input input-bordered"
                   required
                 />
                 <button
-                  onClick={() =>
-                    renameImage(currentImage.id, prompt("New name:", currentImage.name))
-                  }
+                  onClick={() => renameImage(currentImage.id, imageRename)}
                   className="btn btn-md btn-info text-info-content"
-                  disabled={!imageName}
+                  disabled={!imageRename}
                 >
                   Rename
                 </button>
