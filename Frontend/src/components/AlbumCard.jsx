@@ -100,25 +100,28 @@ const AlbumCard = ({ albumData, setAlbums }) => {
               </svg>
             </button>
             <dialog id={modalId} className="modal">
-              <div className="modal-box">
+              <div className="modal-box flex flex-col items-start text-left justify-between">
                 <h3 className="font-bold text-lg">Album - {albumName}</h3>
-                <input
-                  type="text"
-                  placeholder="New name"
-                  value={albumRename}
-                  onChange={(e) => setAlbumRename(e.target.value)}
-                  className="input input-bordered"
-                  required
-                />
-                <button
-                  onClick={() => renameAlbum(albumRename)}
-                  className="btn btn-md btn-info text-info-content mt-4 mb-4"
-                >
-                  Rename
-                </button>
+                <div className="flex flex-row items-center gap-2 mt-2">
+                  <input
+                    type="text"
+                    placeholder="New name"
+                    value={albumRename}
+                    onChange={(e) => setAlbumRename(e.target.value)}
+                    className="input input-bordered"
+                    required
+                  />
+                  <button
+                    onClick={() => renameAlbum(albumRename)}
+                    className="btn btn-md btn-info text-info-content m-2"
+                    disabled={!albumRename}
+                  >
+                    Rename
+                  </button>
+                </div>
                 <button
                   onClick={deleteAlbum}
-                  className="btn btn-md btn-error text-error-content mt-4 mb-4"
+                  className="btn btn-md btn-error text-error-content mt-4"
                 >
                   Delete
                 </button>

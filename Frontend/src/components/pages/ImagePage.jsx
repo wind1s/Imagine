@@ -12,6 +12,7 @@ function ImageManager({ albumId }) {
   const [selectedFiles, setSelectedFiles] = useState([])
   const [currentImage, setCurrentImage] = useState(null)
   const [albumMetadata, setAlbumMetadata] = useState(null)
+  const [imageName, setImageName] = useState("")
   const scrollPositionRef = useRef({ x: 0, y: 0 })
   const fileInputRef = useRef(null)
   const { getAccessTokenSilently } = useAuth0()
@@ -232,25 +233,42 @@ function ImageManager({ albumId }) {
             </button>
           </form>
           {currentImage && (
-            <>
+            <div className="flex flex-col items-start text-left justify-between">
               <h3 className="font-bold text-xl">{currentImage?.name}</h3>
-              <button
-                onClick={() => renameImage(currentImage.id, prompt("New name:", currentImage.name))}
-                className="btn btn-md btn-info text-info-content mt-4 mb-4"
-              >
-                Rename
-              </button>
+              <div className="flex flex-row items-center gap-2 mt-2">
+                <input
+                  type="text"
+                  placeholder="New name"
+                  value={imageName}
+                  onChange={(e) => setImageName(e.target.value)}
+                  className="input input-bordered"
+                  required
+                />
+                <button
+                  onClick={() =>
+                    renameImage(currentImage.id, prompt("New name:", currentImage.name))
+                  }
+                  className="btn btn-md btn-info text-info-content"
+                  disabled={!imageName}
+                >
+                  Rename
+                </button>
+              </div>
+
+              {/* Delete button on its own row */}
               <button
                 onClick={() => deleteImage(currentImage.id)}
-                className="btn btn-md btn-error text-error-content mt-4 mb-4"
+                className="btn btn-md btn-error text-error-content mt-4"
               >
                 Delete
               </button>
+
+              {/* Image */}
               <LazyApiImage
                 imageId={currentImage.id}
-                className="max-w-full max-h-full object-contain mx-auto"
+                className="max-w-full max-h-full object-contain mx-auto mt-4"
               />
-            </>
+            </div>
           )}
         </div>
       </dialog>
