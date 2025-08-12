@@ -41,20 +41,6 @@ function AlbumManager() {
     setAlbumName("")
   }
 
-  const deleteAlbum = async () => {
-    const accessToken = await getAccessTokenSilently()
-    const { data, error } = await albumApi.delete(accessToken, albumId)
-    console.log(data, error)
-
-    if (data) {
-      setAlbums((prev) => prev.filter((img) => img.id !== albumId))
-    }
-
-    if (error) {
-      console.log("Failed to delete album", JSON.stringify(error, null, 2))
-    }
-  }
-
   // Handle hash changes and initial load
   useEffect(() => {
     fetchAlbumList()
@@ -82,7 +68,7 @@ function AlbumManager() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-8">
           {albums.map((alb, index) => (
             <div key={index} className="flex flex-col space-y-2">
-              <AlbumCard albumData={alb} deleteAlbum={deleteAlbum} className="w-full h-full" />
+              <AlbumCard albumData={alb} setAlbums={setAlbums} className="w-full h-full" />
             </div>
           ))}
         </div>

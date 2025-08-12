@@ -5,25 +5,48 @@ import { useAuth0 } from "@auth0/auth0-react"
 
 import albumApi from "../services/AlbumApi.service.js"
 
-const AlbumCard = ({ albumData }) => {
+const AlbumCard = ({ albumData, setAlbums }) => {
   const albumId = albumData.id
   const albumName = albumData.name
   const modalId = `album_modal_${albumId}`
+  const [albumRename, setAlbumRename] = useState("")
   const { getAccessTokenSilently } = useAuth0()
   const [modalOpen, setModalOpen] = useState(false)
   const [previewImages, setPreviewImages] = useState([])
 
-  const retrieveAlbumImages = async (id) => {
+  const deleteAlbum = async () => {
     const accessToken = await getAccessTokenSilently()
-    const { data, error } = await albumApi.retrieveImages(accessToken, id, { limit: 3 })
+    const { data, error } = await albumApi.delete(accessToken, albumId)
 
-    if (data) {
-      setPreviewImages([...data])
+    if (error) {
+      console.log("Failed to delete album", JSON.stringify(error, null, 2))
     }
+
+    setAlbums((prev) => prev.filter((img) => img.id !== albumId))
+  }
+
+  const renameAlbum = async (newName) => {
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await albumApi.partialUpdate(accessToken, albumId, { name: newName })
+
+    if (error) {
+      console.log("Failed to rename album", JSON.stringify(error, null, 2))
+      return
+    }
+
+    setAlbums((prev) => prev.map((alb) => (alb.id === albumId ? { ...alb, name: newName } : alb)))
+  }
+
+  const retrieveAlbumImages = async () => {
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await albumApi.retrieveImages(accessToken, albumId, { limit: 3 })
 
     if (error) {
       console.log("Failed to retrieve images ", JSON.stringify(error, null, 2))
+      return
     }
+
+    setPreviewImages([...data])
   }
 
   useEffect(() => {
@@ -78,8 +101,27 @@ const AlbumCard = ({ albumData }) => {
             </button>
             <dialog id={modalId} className="modal">
               <div className="modal-box">
-                <h3 className="font-bold text-lg">Hello!</h3>
-                <p className="py-4">Press ESC key or click outside to close</p>
+                <h3 className="font-bold text-lg">Album - {albumName}</h3>
+                <input
+                  type="text"
+                  placeholder="New name"
+                  value={albumRename}
+                  onChange={(e) => setAlbumRename(e.target.value)}
+                  className="input input-bordered"
+                  required
+                />
+                <button
+                  onClick={() => renameAlbum(albumRename)}
+                  className="btn btn-md btn-info text-info-content mt-4 mb-4"
+                >
+                  Rename
+                </button>
+                <button
+                  onClick={deleteAlbum}
+                  className="btn btn-md btn-error text-error-content mt-4 mb-4"
+                >
+                  Delete
+                </button>
               </div>
               <form method="dialog" className="modal-backdrop">
                 <button onClick={() => setModalOpen(false)}>close</button>

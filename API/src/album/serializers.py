@@ -4,6 +4,8 @@ from app.permissions import get_object_permission
 from app.serializers import UserSerializer
 from django.contrib.auth.models import User
 from django.db import transaction
+from rest_framework import status
+from rest_framework.response import Response
 from rest_framework.serializers import (
     CharField,
     ModelSerializer,
@@ -104,7 +106,7 @@ class AlbumUpdateSerializer(ModelSerializer):
             elif method == "PATCH":
                 self._merge_permissions(instance, permissions_data)
 
-        return instance
+        return Response(status=status.HTTP_200_OK)
 
     def _replace_permissions(self, album, new_permissions):
         """Fully replace permissions (used for PUT)."""
