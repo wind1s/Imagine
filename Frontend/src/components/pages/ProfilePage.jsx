@@ -1,5 +1,4 @@
 import { useAuth0 } from "@auth0/auth0-react"
-import CodeSnippet from "../CodeSnippet"
 import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import PageLoader from "../PageLoader"
 import LoginButton from "../buttons/LoginButton"
@@ -27,7 +26,10 @@ const ReactProfilePage = () => {
           </p>
           <h2>Name: {user.name}</h2>
           <span>Email: {user.email}</span>
-          <CodeSnippet title="Decoded ID Token" code={JSON.stringify(user, null, 2)} />
+          <div>
+            <span>Decoded ID Token</span>
+            <pre>{JSON.stringify(user, null, 2)}</pre>
+          </div>
         </>
       ) : (
         <div className="flex gap-2 m-2 items-left">

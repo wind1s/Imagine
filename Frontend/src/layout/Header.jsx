@@ -43,21 +43,12 @@ const Header = () => {
             </div>
           </Hyperlink>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-4">
           <Hyperlink href={`/albums/${allImagesName}`} className="btn btn-primary">
             Images
           </Hyperlink>
           <Hyperlink href="/albums" className="btn btn-primary">
             Albums
-          </Hyperlink>
-          <Hyperlink href="/public" className="btn btn-primary">
-            Public
-          </Hyperlink>
-          <Hyperlink href="/protected" className="btn btn-primary">
-            Protected
-          </Hyperlink>
-          <Hyperlink href="/administrator" className="btn btn-primary">
-            Administrator
           </Hyperlink>
         </div>
         <div className="tooltip tooltip-bottom" data-tip="View profile">
