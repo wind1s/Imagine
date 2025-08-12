@@ -234,13 +234,13 @@ function ImageManager({ albumId }) {
               <h3 className="font-bold text-xl">{currentImage?.name}</h3>
               <button
                 onClick={() => renameImage(currentImage.id, prompt("New name:", currentImage.name))}
-                className="btn btn-sm btn-info text-info-content mt-4 mb-4"
+                className="btn btn-md btn-info text-info-content mt-4 mb-4"
               >
                 Rename
               </button>
               <button
                 onClick={() => deleteImage(currentImage.id)}
-                className="btn btn-sm btn-error text-error-content mt-4 mb-4"
+                className="btn btn-md btn-error text-error-content mt-4 mb-4"
               >
                 Delete
               </button>

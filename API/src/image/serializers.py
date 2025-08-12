@@ -7,6 +7,8 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from PIL import Image as PILImage
+from rest_framework import status
+from rest_framework.response import Response
 from rest_framework.serializers import (
     CharField,
     ModelSerializer,
@@ -138,16 +140,13 @@ class ImageSerializer(ModelSerializer):
 class ImageUpdateSerializer(ModelSerializer):
     """Serializer for updating field of images."""
 
-    permissions = ImagePermissionSerializer(many=True, required=False, write_only=True)
+    permissions = ImagePermissionSerializer(many=True, required=False)
 
     class Meta:
         """Metadata for the ImageUpdateSerializer serializer."""
 
         model = Image
         fields = ["name", "permissions"]
-        extra_kwargs = {
-            "name": {"allow_blank": False, "write_only": True},
-        }
 
     def update(self, instance, validated_data):
         """Update the Image instance with the provided validated data and adjust permissions based on the request method."""
@@ -167,7 +166,7 @@ class ImageUpdateSerializer(ModelSerializer):
             elif method == "PATCH":
                 self._merge_permissions(instance, permissions_data)
 
-        return instance
+        return Response(status=status.HTTP_200_OK)
 
     def _replace_permissions(self, image, new_permissions):
         """Fully replace permissions (used for PUT)."""
