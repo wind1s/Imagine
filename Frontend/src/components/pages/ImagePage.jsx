@@ -193,11 +193,15 @@ function ImageManager({ albumId }) {
         type="file"
         accept="image/*"
         onChange={(e) => setSelectedFiles(e.target.files)}
-        className="btn btn-md btn-success"
+        className="btn btn-md btn-secondary"
         multiple
         ref={fileInputRef}
       />
-      <button onClick={uploadImage} className="btn btn-md btn-success">
+      <button
+        onClick={uploadImage}
+        className="btn btn-md btn-success"
+        disabled={selectedFiles.length === 0}
+      >
         Upload
       </button>
 
@@ -209,14 +213,12 @@ function ImageManager({ albumId }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {images.map((img, index) => (
-            <div key={index} className="flex flex-col space-y-2">
-              <div className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 ">
-                <LazyApiImage
-                  imageId={img.id}
-                  onClick={() => openModal(img.id)}
-                  className="w-full h-full "
-                />
-              </div>
+            <div
+              key={index}
+              onClick={() => openModal(img.id)}
+              className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 "
+            >
+              <LazyApiImage imageId={img.id} className="w-full h-full " />
             </div>
           ))}
         </div>

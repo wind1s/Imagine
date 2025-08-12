@@ -59,7 +59,11 @@ function AlbumManager() {
         className="input input-bordered"
         required
       />
-      <button onClick={() => createAlbum(albumName)} className="btn btn-md btn-success">
+      <button
+        onClick={() => createAlbum(albumName)}
+        disabled={albumName === ""}
+        className="btn btn-md btn-success"
+      >
         Create Album
       </button>
       {albums.length === 0 ? (
