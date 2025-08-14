@@ -70,5 +70,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
             except ValueError:
                 pass
 
-        serializer = ImageSerializer(images, many=True, context={"request": request})
+        serializer = ImageSerializer(
+            images, many=True, context={"request": request}, fields=["id"]
+        )
         return Response(serializer.data)

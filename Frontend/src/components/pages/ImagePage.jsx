@@ -1,21 +1,27 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import LazyApiImage from "../LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
 import imageApi from "../../services/ImageApi.service.js"
 import albumApi from "../../services/AlbumApi.service.js"
-import { all } from "axios"
 const allImagesName = import.meta.env.ALL_IMAGES_NAME
 
 function ImageManager({ albumId }) {
-  const [images, setImages] = useState([])
+  const [imageIds, setImageIds] = useState([])
+  const [imagesMetadata, setImagesMetadata] = useState([])
   const [selectedFiles, setSelectedFiles] = useState([])
-  const [currentImage, setCurrentImage] = useState(null)
+  const [currentImageMetadata, setCurrentImageMetadata] = useState(null)
   const [albumMetadata, setAlbumMetadata] = useState(null)
   const [imageRename, setImageRename] = useState("")
   const scrollPositionRef = useRef({ x: 0, y: 0 })
   const fileInputRef = useRef(null)
+  const imagesMetadataRef = useRef([])
   const { getAccessTokenSilently } = useAuth0()
+
+  // Keep the ref in sync with state
+  useEffect(() => {
+    imagesMetadataRef.current = imagesMetadata
+  }, [imagesMetadata])
 
   const fetchAlbumMetadata = async () => {
     if (albumId == allImagesName) return
@@ -30,7 +36,7 @@ function ImageManager({ albumId }) {
     setAlbumMetadata(data)
   }
 
-  // Only fetch image list (metadata), not the actual images
+  // Only fetch image IDs, not metadata
   const fetchAlbumImages = async () => {
     const accessToken = await getAccessTokenSilently()
 
@@ -47,9 +53,10 @@ function ImageManager({ albumId }) {
       return
     }
 
-    setImages((prevImages) => {
-      const uniqueImages = data.filter((img) => !prevImages.some((prev) => prev.id === img.id))
-      return [...prevImages, ...uniqueImages]
+    // Only store the IDs, don't store metadata
+    setImageIds((prevImages) => {
+      const newIds = data.map((img) => img.id).filter((id) => !prevImages.includes(id))
+      return [...prevImages, ...newIds]
     })
   }
 
@@ -65,8 +72,7 @@ function ImageManager({ albumId }) {
     )
 
     if (uploaded) {
-      // TODO: Check error object and signal if an image had an upload error.
-      setImages((prev) => [...prev, ...uploaded.map((item) => item.data)])
+      setImageIds((prev) => [...prev, ...uploaded.map((item) => item.data.id)])
       setSelectedFiles([])
       if (fileInputRef.current) {
         fileInputRef.current.value = ""
@@ -75,19 +81,20 @@ function ImageManager({ albumId }) {
   }
 
   // Delete image
-  const deleteImage = async (id) => {
+  const deleteImage = async (imageId) => {
     const accessToken = await getAccessTokenSilently()
-    const { data, error } = await imageApi.delete(accessToken, id)
+    const { data, error } = await imageApi.delete(accessToken, imageId)
 
     if (error) {
       console.log("Failed to delete image", JSON.stringify(error, null, 2))
       return
     }
 
-    setImages((prev) => prev.filter((img) => img.id !== id))
+    setImageIds((prev) => prev.filter((id) => id !== imageId))
+    setImagesMetadata((prev) => prev.filter((img) => img.id !== imageId))
 
     // Close modal if we're deleting the currently viewed image
-    if (currentImage && currentImage.id === id) {
+    if (currentImageMetadata && currentImageMetadata.id === imageId) {
       closeModal()
     }
   }
@@ -101,7 +108,29 @@ function ImageManager({ albumId }) {
       return
     }
 
-    setImages((prev) => prev.map((img) => (img.id === id ? { ...img, name: newName } : img)))
+    setImagesMetadata((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, name: newName } : img)),
+    )
+  }
+
+  // Fetch metadata only when needed (on-demand)
+  const fetchImageMetadata = async (imageId) => {
+    // Use the ref to get current metadata (avoids stale closure)
+    const metadata = imagesMetadataRef.current.find((img) => img.id == imageId)
+    if (metadata) return metadata
+
+    const accessToken = await getAccessTokenSilently()
+    const { data, error } = await imageApi.retrieve(accessToken, imageId)
+
+    if (error) {
+      console.log("Failed to fetch image metadata", JSON.stringify(error, null, 2))
+      return null
+    }
+
+    // Add to cache with duplicate protection
+    setImagesMetadata((prev) => [...prev, data])
+
+    return data
   }
 
   // Save scroll position before opening modal
@@ -114,7 +143,6 @@ function ImageManager({ albumId }) {
 
   // Restore scroll position after closing modal
   const restoreScrollPosition = () => {
-    // Use requestAnimationFrame to ensure DOM has updated
     requestAnimationFrame(() => {
       window.scrollTo(scrollPositionRef.current.x, scrollPositionRef.current.y)
     })
@@ -123,39 +151,36 @@ function ImageManager({ albumId }) {
   const imageModalElementId = "image_modal"
 
   // Handle modal close
-  const closeModal = () => {
-    const dialog = document.getElementById(imageModalElementId)
-    if (dialog && dialog.open) {
-      dialog.close()
-    }
+  const closeModal = async () => {
     window.location.hash = ""
-    restoreScrollPosition()
-    setCurrentImage(null)
   }
 
   // Handle modal opening - find image and show modal
-  const openModal = (id) => {
-    const matchingImage = images.find((image) => image.id === id)
-    if (matchingImage) {
-      saveScrollPosition()
-      setCurrentImage(matchingImage)
-      window.location.hash = id
-      const dialog = document.getElementById(imageModalElementId)
-      if (dialog) {
-        dialog.showModal()
-      }
-    }
+  const openModal = async (imageId) => {
+    window.location.hash = `#${imageId}`
   }
 
-  const triggerModalOnHashChange = () => {
+  const triggerModalOnHashChange = useCallback(async () => {
     const hash = window.location.hash
     const imageId = hash.startsWith("#") ? hash.substring(1) : hash
+    const dialog = document.getElementById(imageModalElementId)
+
     if (imageId) {
-      openModal(imageId)
+      const imageMetadata = await fetchImageMetadata(imageId)
+      setCurrentImageMetadata(imageMetadata)
+      saveScrollPosition()
+
+      if (dialog && !dialog.open) {
+        dialog.showModal()
+      }
     } else {
-      closeModal()
+      if (dialog && dialog.open) {
+        dialog.close()
+      }
+      restoreScrollPosition()
+      setCurrentImageMetadata(null)
     }
-  }
+  }, [fetchImageMetadata])
 
   // Handle hash changes and initial load
   useEffect(() => {
@@ -165,7 +190,7 @@ function ImageManager({ albumId }) {
 
   // Handle hash changes after images are loaded
   useEffect(() => {
-    if (images.length === 0) return
+    if (imageIds.length === 0) return
 
     // Set initial image from hash if present
     if (window.location.hash) {
@@ -181,7 +206,7 @@ function ImageManager({ albumId }) {
 
     // Cleanup
     return () => window.removeEventListener("hashchange", onHashChange)
-  }, [images])
+  }, [imageIds, triggerModalOnHashChange])
 
   return (
     <div className="p-4 space-y-4">
@@ -190,6 +215,7 @@ function ImageManager({ albumId }) {
           {albumId == allImagesName ? "My Images" : `Album - ${albumMetadata?.name}`}{" "}
         </strong>
       </h1>
+
       <div className="flex flex-row items-center gap-2 ">
         <input
           type="file"
@@ -208,20 +234,20 @@ function ImageManager({ albumId }) {
         </button>
       </div>
 
-      {images.length === 0 ? (
+      {imageIds.length === 0 ? (
         <p className="font-bold text-xl">
           This album has no images. <br />
           Upload some by clicking above!
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {images.map((img) => (
+          {imageIds.map((id) => (
             <div
-              key={img.id}
-              onClick={() => openModal(img.id)}
+              key={id}
+              onClick={() => openModal(id)}
               className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 "
             >
-              <LazyApiImage imageId={img.id} className="w-full h-full " />
+              <LazyApiImage imageId={id} className="w-full h-full " />
             </div>
           ))}
         </div>
@@ -234,9 +260,11 @@ function ImageManager({ albumId }) {
               ✕
             </button>
           </form>
-          {currentImage && (
+
+          {currentImageMetadata && (
             <div className="flex flex-col items-start text-left justify-between">
-              <h3 className="font-bold text-xl">{currentImage?.name}</h3>
+              <h3 className="font-bold text-xl">{currentImageMetadata?.name}</h3>
+
               <div className="flex flex-row items-center gap-2 mt-2">
                 <input
                   type="text"
@@ -247,7 +275,7 @@ function ImageManager({ albumId }) {
                   required
                 />
                 <button
-                  onClick={() => renameImage(currentImage.id, imageRename)}
+                  onClick={() => renameImage(currentImageMetadata.id, imageRename)}
                   className="btn btn-md btn-info text-info-content"
                   disabled={!imageRename}
                 >
@@ -255,17 +283,15 @@ function ImageManager({ albumId }) {
                 </button>
               </div>
 
-              {/* Delete button on its own row */}
               <button
-                onClick={() => deleteImage(currentImage.id)}
+                onClick={() => deleteImage(currentImageMetadata.id)}
                 className="btn btn-md btn-error text-error-content mt-4"
               >
                 Delete
               </button>
 
-              {/* Image */}
               <LazyApiImage
-                imageId={currentImage.id}
+                imageId={currentImageMetadata.id}
                 className="max-w-full max-h-full object-contain mx-auto mt-4"
               />
             </div>

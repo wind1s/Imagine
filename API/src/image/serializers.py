@@ -130,6 +130,21 @@ class ImageSerializer(ModelSerializer):
             "updated_at",
         ]
 
+    def __init__(self, *args, **kwargs):
+        """Initialize the serializer, optionally filtering fields based on provided kwargs."""
+        # Pop 'fields' from kwargs (if provided)
+        fields = kwargs.pop("fields", None)
+
+        # Call the superclass init
+        super().__init__(*args, **kwargs)
+
+        if fields is not None:
+            # Drop any fields not specified in `fields`
+            allowed = set(fields)
+            existing = set(self.fields.keys())
+            for field_name in existing - allowed:
+                self.fields.pop(field_name)
+
     def get_user_permission(self, obj):
         """Return current user's permission level for this album."""
         request = self.context["request"]
