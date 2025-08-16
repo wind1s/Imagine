@@ -41,13 +41,17 @@ class ImageViewSet(viewsets.ModelViewSet):
 
         user = self.request.user
 
-        # 1. All images the user owns (any visibility)
+        # Check if user wants only owned images
+        owned_only = (
+            self.request.query_params.get("owned_only", "false").lower() == "true"
+        )
+
+        if owned_only:
+            return Image.objects.filter(owner=user)
+
+        # Regular logic for all accessible images
         owned_images = Q(owner=user)
-
-        # 3. Shared images: user has direct permission AND visibility is "shared"
         shared_images = Q(permissions__user=user) & ~Q(visibility="private")
-
-        # Combine all access patterns
         query = owned_images | shared_images
 
         return Image.objects.filter(query).distinct()

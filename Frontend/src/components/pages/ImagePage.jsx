@@ -42,7 +42,7 @@ function ImageManager({ albumId }) {
 
     let apiCallback = null
     if (albumId == allImagesName) {
-      apiCallback = imageApi.list
+      apiCallback = imageApi.listOwned
     } else {
       apiCallback = albumApi.retrieveImages
     }

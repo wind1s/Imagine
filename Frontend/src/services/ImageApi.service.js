@@ -62,10 +62,13 @@ const createImageApiService = () => {
      * @param {import("axios").AxiosRequestConfig} [config] - Optional axios config, e.g. onUploadProgress.
      * @returns {Promise<import("./Api.service").ApiResponse<T>>}
      */
-    list: (accessToken, config = {}) => {
+    listOwned: (accessToken, config = {}) => {
       config = {
         url: "/",
         method: "GET",
+        params: {
+          owned_only: true,
+        },
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
