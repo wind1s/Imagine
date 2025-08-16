@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import Hyperlink from "./Hyperlink"
 import LazyApiImage from "./LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
+import UpdateForm from "./UpdateForm"
 
 import albumApi from "../services/AlbumApi.service.js"
 
@@ -9,7 +10,6 @@ const AlbumCard = ({ albumData, setAlbums }) => {
   const albumId = albumData.id
   const albumName = albumData.name
   const modalId = `album_modal_${albumId}`
-  const [albumRename, setAlbumRename] = useState("")
   const { getAccessTokenSilently } = useAuth0()
   const [modalOpen, setModalOpen] = useState(false)
   const [previewImages, setPreviewImages] = useState([])
@@ -20,6 +20,7 @@ const AlbumCard = ({ albumData, setAlbums }) => {
 
     if (error) {
       console.log("Failed to delete album", JSON.stringify(error, null, 2))
+      return
     }
 
     setPreviewImages([])
@@ -27,16 +28,40 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     setModalOpen(false)
   }
 
-  const renameAlbum = async (newName) => {
+  const updateAlbumMetadata = async (updatedData) => {
     const accessToken = await getAccessTokenSilently()
-    const { data, error } = await albumApi.partialUpdate(accessToken, albumId, { name: newName })
+
+    // Filter out empty/null fields
+    let filteredData = {}
+
+    if (updatedData.name !== "" && updatedData.name !== null) {
+      filteredData.name = updatedData.name.trim()
+    }
+
+    if (updatedData.visibility !== "" && updatedData.visibility !== null) {
+      filteredData.visibility = updatedData.visibility
+    }
+
+    if (
+      updatedData.permission !== null &&
+      updatedData.username !== null &&
+      updatedData.permission !== "" &&
+      updatedData.username !== ""
+    ) {
+      filteredData.permissions = [
+        { username: updatedData.username.trim(), permission: updatedData.permission },
+      ]
+    }
+
+    const { data, error } = await albumApi.partialUpdate(accessToken, albumId, filteredData)
 
     if (error) {
-      console.log("Failed to rename album", JSON.stringify(error, null, 2))
+      console.log("Failed to update album", JSON.stringify(error, null, 2))
       return
     }
 
-    setAlbums((prev) => prev.map((alb) => (alb.id === albumId ? { ...alb, name: newName } : alb)))
+    // Update local state with the response data
+    setAlbums((prev) => prev.map((alb) => (alb.id === albumId ? { ...alb, ...filteredData } : alb)))
   }
 
   const retrieveAlbumImages = async () => {
@@ -57,8 +82,26 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     }
   }, [albumId])
 
-  // Use lazyapiimage here
-  // use hyperlink istead of href
+  const formatDate = (dateString) => {
+    const options = {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+    return new Date(dateString).toLocaleDateString(undefined, options)
+  }
+
+  const albumDisplayData = [
+    { label: "Created At", value: formatDate(albumData.created_at) },
+    { label: "Image count", value: albumData.image_count },
+    { label: "Owner", value: albumData.owner?.username || "Unknown" },
+    { label: "Visibility", value: albumData.visibility },
+    { label: "My permissions", value: albumData.user_permission || "None" },
+  ]
+
+  console.log(albumData)
 
   return (
     <div className={`relative w-56 h-56 m-8 ${modalOpen ? "" : "group cursor-pointer"}`}>
@@ -101,26 +144,22 @@ const AlbumCard = ({ albumData, setAlbums }) => {
                 <path d="M10 6c.82 0 1.5-.68 1.5-1.5S10.82 3 10 3s-1.5.67-1.5 1.5S9.18 6 10 6zm0 5.5c.82 0 1.5-.68 1.5-1.5s-.68-1.5-1.5-1.5-1.5.68-1.5 1.5.68 1.5 1.5 1.5zm0 5.5c.82 0 1.5-.67 1.5-1.5 0-.82-.68-1.5-1.5-1.5s-1.5.68-1.5 1.5c0 .83.68 1.5 1.5 1.5z"></path>
               </svg>
             </button>
+
             <dialog id={modalId} className="modal">
               <div className="modal-box flex flex-col items-start text-left justify-between">
-                <h3 className="font-bold text-lg">Album - {albumName}</h3>
-                <div className="flex flex-row items-center gap-2 mt-2">
-                  <input
-                    type="text"
-                    placeholder="New name"
-                    value={albumRename}
-                    onChange={(e) => setAlbumRename(e.target.value)}
-                    className="input input-bordered"
-                    required
-                  />
-                  <button
-                    onClick={() => renameAlbum(albumRename)}
-                    className="btn btn-md btn-info text-info-content m-2"
-                    disabled={!albumRename}
-                  >
-                    Rename
-                  </button>
+                <h3 className="font-bold text-xl badge badge-primary badge-neutral  badge-xl">
+                  Album - {albumName}
+                </h3>
+                <div className="m-2">
+                  {albumDisplayData.map((e) => (
+                    <p key={e.label} className="text-sm p-1">
+                      <strong>{e.label}:</strong> {e.value}
+                    </p>
+                  ))}
                 </div>
+
+                <UpdateForm onSubmit={(data) => updateAlbumMetadata(data)} />
+
                 <button
                   onClick={deleteAlbum}
                   className="btn btn-md btn-error text-error-content mt-4"
