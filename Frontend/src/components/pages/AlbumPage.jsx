@@ -48,7 +48,7 @@ function AlbumManager() {
 
   return (
     <div className="p-4 space-y-4">
-      <h1 className="font-bold text-xl">
+      <h1 className="font-bold text-xl badge badge-neutral badge-xl">
         <strong>Albums</strong>
       </h1>
       <div className="flex flex-row items-center gap-2 mt-2">
