@@ -45,7 +45,7 @@ class AlbumPermission(models.Model):
     permission = models.CharField(
         max_length=10,
         choices=IsAdminOrOwnerOrHasPermission.PERMISSION_TYPES,
-        default="read",
+        default="none",
     )
 
     class Meta:

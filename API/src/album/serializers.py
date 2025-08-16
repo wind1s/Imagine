@@ -4,6 +4,7 @@ from app.permissions import get_object_permission
 from app.serializers import UserSerializer
 from django.contrib.auth.models import User
 from django.db import transaction
+from image.models import Image, ImagePermission
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.serializers import (
@@ -52,6 +53,7 @@ class AlbumSerializer(ModelSerializer):
     owner = UserSerializer(read_only=True)
     permissions = AlbumPermissionSerializer(many=True, read_only=True)
     user_permission = SerializerMethodField()
+    image_count = SerializerMethodField()
 
     class Meta:
         """Meta class for AlbumSerializer."""
@@ -64,6 +66,7 @@ class AlbumSerializer(ModelSerializer):
             "visibility",
             "permissions",
             "user_permission",
+            "image_count",
             "created_at",
             "updated_at",
         ]
@@ -75,6 +78,10 @@ class AlbumSerializer(ModelSerializer):
         request = self.context["request"]
 
         return get_object_permission(request, obj)
+
+    def get_image_count(self, obj):
+        """Return the number of images in this album."""
+        return obj.images.count()
 
 
 class AlbumUpdateSerializer(ModelSerializer):
@@ -90,39 +97,64 @@ class AlbumUpdateSerializer(ModelSerializer):
 
     def update(self, instance, validated_data):
         """Update an album instance using the validated data."""
-        request = self.context["request"]
-        method = request.method
         permissions_data = validated_data.pop("permissions", None)
 
-        # Update simple fields like name
+        # Check if visibility is being updated
+        new_visibility = validated_data.get("visibility")
+        visibility_changed = (
+            new_visibility is not None and new_visibility != instance.visibility
+        )
+
+        # Update simple fields like name and visibility
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
 
         instance.save()
 
+        # If visibility changed, update all images in the album
+        if visibility_changed:
+            self._sync_image_visibility(instance, new_visibility)
+
         if permissions_data is not None:
-            if method == "PUT":
-                self._replace_permissions(instance, permissions_data)
-            elif method == "PATCH":
-                self._merge_permissions(instance, permissions_data)
+            self._merge_permissions(instance, permissions_data)
 
         return Response(status=status.HTTP_200_OK)
 
-    def _replace_permissions(self, album, new_permissions):
-        """Fully replace permissions (used for PUT)."""
+    def _sync_image_visibility(self, album, new_visibility):
+        """Update visibility of all images in the album to match album visibility."""
         with transaction.atomic():
-            album.permissions.exclude(user=album.owner).delete()
-            self._apply_permissions(album, new_permissions)
+            # Update all images in this album to have the same visibility
+            album.images.update(visibility=new_visibility)
+
+            # Log the update for debugging
+            updated_count = album.images.count()
+            if updated_count > 0:
+                print(
+                    f"Updated visibility of {updated_count} images in album '{album.name}' to '{new_visibility}'"
+                )
 
     def _merge_permissions(self, album, patch_permissions):
         """Partial update permissions (used for PATCH)."""
         with transaction.atomic():
+            # When permissions are being updated, change visibility to shared
+            # (unless it's already public)
+            if patch_permissions and album.visibility != "public":
+                album.visibility = "shared"
+                album.save()
+                # Sync image visibility to match album
+                self._sync_image_visibility(album, "shared")
+
             self._apply_permissions(album, patch_permissions)
 
     def _apply_permissions(self, album, permissions_data):
         """Create or update permissions, prevent assigning to owner."""
         owner_username = album.owner.username
-        existing = {perm.user.username: perm for perm in album.permissions.all()}
+        existing_album_perms = {
+            perm.user.username: perm for perm in album.permissions.all()
+        }
+
+        # Get all images in the album once for efficiency
+        album_images = Image.objects.filter(albums=album)
 
         for perm_data in permissions_data:
             username = perm_data["username"]
@@ -133,8 +165,9 @@ class AlbumUpdateSerializer(ModelSerializer):
 
             user = User.objects.get(username=username)
 
-            if username in existing:
-                perm = existing[username]
+            # Update/Create album permission
+            if username in existing_album_perms:
+                perm = existing_album_perms[username]
                 if perm.permission != permission_level:
                     perm.permission = permission_level
                     perm.save()
@@ -142,3 +175,36 @@ class AlbumUpdateSerializer(ModelSerializer):
                 AlbumPermission.objects.create(
                     album=album, user=user, permission=permission_level
                 )
+
+            # Sync image permissions and visibility
+            self._sync_image_permissions_and_visibility(
+                album, album_images, user, permission_level
+            )
+
+    def _sync_image_permissions_and_visibility(
+        self, album, album_images, user, permission_level
+    ):
+        """Update image permissions and visibility to match album settings."""
+        # Update all images in this album to have the same visibility as the album
+        album_images.update(visibility=album.visibility)
+
+        # Get all existing image permissions for this user in this album
+        existing_image_perms = ImagePermission.objects.filter(
+            image__albums=album, user=user
+        )
+
+        # Update existing permissions
+        existing_image_perms.update(permission=permission_level)
+
+        # Get images that don't have permissions for this user yet
+        images_with_perms = existing_image_perms.values_list("image_id", flat=True)
+        images_without_perms = album_images.exclude(id__in=images_with_perms)
+
+        # Bulk create new permissions
+        new_permissions = [
+            ImagePermission(image=image, user=user, permission=permission_level)
+            for image in images_without_perms
+        ]
+
+        if new_permissions:
+            ImagePermission.objects.bulk_create(new_permissions)

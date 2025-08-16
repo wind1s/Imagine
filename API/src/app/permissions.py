@@ -36,6 +36,7 @@ class IsAdminOrOwnerOrHasPermission(IsAuthenticated):
         ("read", "Read Only"),
         ("write", "Read and Write"),
         ("admin", "Full Control"),
+        ("none", "No Access"),
     ]
 
     VISIBILITY_TYPES = [
@@ -64,9 +65,6 @@ class IsAdminOrOwnerOrHasPermission(IsAuthenticated):
         if visibility == "private":
             return False
 
-        if visibility == "public":
-            return method in SAFE_METHODS
-
         # User without granted permission is denied
         permission = obj.permissions.filter(user=user).first()
         if not permission:
@@ -74,18 +72,18 @@ class IsAdminOrOwnerOrHasPermission(IsAuthenticated):
 
         user_perm = permission.permission
 
-        if visibility == "shared":
-            match user_perm:
-                case "read":
-                    return method in SAFE_METHODS
-                case "write":
-                    return method != "DELETE"
-                case "admin":
-                    return True
-                case _:
-                    raise AssertionError(
-                        "Unreachable statement: matching user permission"
-                    )
+        # Covers shared visibility.
+        match user_perm:
+            case "none":
+                return visibility == "public" and method in SAFE_METHODS
+            case "read":
+                return method in SAFE_METHODS
+            case "write":
+                return method != "DELETE"
+            case "admin":
+                return True
+            case _:
+                raise AssertionError("Unreachable statement: matching user permission")
 
         return False
 
@@ -96,11 +94,17 @@ def get_object_permission(request, obj):
 
     if is_owner_or_admin(request, obj):
         return "admin"
-    elif obj.visibility == "public":
-        return "read"
-    else:
-        permission = obj.permissions.filter(user=user).first()
-        if permission:
-            return permission.permission
+
+    permission = obj.permissions.filter(user=user).first()
+
+    if obj.visibility == "public":
+        return (
+            "read"
+            if permission is None or permission == "none"
+            else permission.permission
+        )
+
+    if permission:
+        return permission.permission
 
     return None

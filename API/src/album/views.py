@@ -35,8 +35,8 @@ class AlbumViewSet(viewsets.ModelViewSet):
         # 1. All albums the user owns (any visibility)
         owned_albums = Q(owner=user)
 
-        # 2. Shared albums: user has permission AND visibility is "shared"
-        shared_albums = Q(permissions__user=user, visibility="shared")
+        # 2. Shared albums: user has permission and are not private.
+        shared_albums = Q(permissions__user=user) & ~Q(visibility="private")
 
         # Combine both
         query = owned_albums | shared_albums
@@ -45,7 +45,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
 
     def get_serializer_class(self):
         """Return the serializer class based on the view's action."""
-        if self.action in ["update", "partial_update"]:
+        if self.action in ["partial_update"]:
             return AlbumUpdateSerializer
         return AlbumSerializer
 

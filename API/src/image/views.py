@@ -4,14 +4,13 @@ import logging
 import os
 
 from app.permissions import IsAdminOrOwnerOrHasPermission
-from app.utils import is_admin, is_owner_or_admin
+from app.utils import is_admin
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.utils.encoding import smart_str
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Image
@@ -45,10 +44,10 @@ class ImageViewSet(viewsets.ModelViewSet):
         # 1. All images the user owns (any visibility)
         owned_images = Q(owner=user)
 
-        # 2. Shared images: user has permission AND visibility is "shared"
-        shared_images = Q(permissions__user=user, visibility="shared")
+        # 3. Shared images: user has direct permission AND visibility is "shared"
+        shared_images = Q(permissions__user=user) & ~Q(visibility="private")
 
-        # Combine both
+        # Combine all access patterns
         query = owned_images | shared_images
 
         return Image.objects.filter(query).distinct()
@@ -86,41 +85,13 @@ class ImageViewSet(viewsets.ModelViewSet):
         image.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["get"], permission_classes=[IsAuthenticated])
+    @action(detail=True, methods=["get"])
     def file(self, request, pk=None):
         """Serve the actual image file with permission checking using protected media."""
         try:
             image = Image.objects.get(pk=pk)
         except Image.DoesNotExist:
             raise Http404("Image not found") from None
-
-        user = self.request.user
-
-        # If user does not have direct access, check album access
-        # 1. User owns the image
-        # 2. Image is public
-        # 3. Image is shared AND user has permission to view it
-        if not (
-            is_owner_or_admin(request, image)
-            or image.visibility == "public"
-            or (
-                image.visibility == "shared"
-                and image.permissions.filter(user=user).exists()
-            )
-        ):
-            # 1. Image is in albums owned by the user
-            # 2. Image is in public albums
-            # 3. Image is in shared albums AND user has permission to view them
-            accessible_albums = (
-                Q(owner=user)  # User owns the album
-                | Q(visibility="public")  # Album is public
-                | Q(
-                    visibility="shared", permissions__user=user
-                )  # Album is shared with user
-            )
-
-            if not image.albums.filter(accessible_albums).exists():
-                raise Http404("Image not found") from None
 
         # Log the request for debugging
         logger.debug(f"Request for protected media file: {image.image.path} (ID: {pk})")
@@ -139,3 +110,35 @@ class ImageViewSet(viewsets.ModelViewSet):
         response["X-Accel-Redirect"] = smart_str(internal_path)
         response["Content-Disposition"] = f'inline; filename="{image.name or "image"}"'
         return response
+
+    def _user_has_image_access(self, user, image):
+        """Check if user has access to the image through various permission paths."""
+        # Admin always has access
+        if user.is_staff:
+            return True
+
+        # User owns the image
+        if image.owner == user:
+            return True
+
+        # Image is public
+        if image.visibility == "public":
+            return True
+
+        # Image is shared AND user has direct permission
+        if (
+            image.visibility == "shared"
+            and image.permissions.filter(user=user).exists()
+        ):
+            return True
+
+        # Check album-based access
+        accessible_albums = image.albums.filter(
+            Q(owner=user)  # User owns the album
+            | Q(visibility="public")  # Album is public
+            | Q(
+                visibility="shared", permissions__user=user
+            )  # Album is shared with user
+        )
+
+        return accessible_albums.exists()

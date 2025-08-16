@@ -36,36 +36,64 @@ class ImageUploadSerializer(ModelSerializer):
         """Create a new Image instance with metadata extracted from the uploaded image file."""
         album_id = validated_data.pop("album_id", None)
         image_file = validated_data["image"]
+        user = self.context["request"].user
 
         # Extract image metadata
         with PILImage.open(image_file) as img:
             width, height = img.size
 
+        # Get target album if specified
+        target_album = None
+        if album_id:
+            try:
+                target_album = Album.objects.get(id=album_id)
+            except Album.DoesNotExist:
+                raise ValidationError({"album_id": "Album not found."}) from None
+
+        # Set initial visibility - inherit from album if specified, otherwise use default
+        initial_visibility = target_album.visibility if target_album else "private"
+
         validated_data.update(
             {
                 "width": width,
                 "height": height,
-                "owner": self.context["request"].user,
+                "owner": user,
+                "visibility": initial_visibility,
             }
         )
 
-        image_instance = super().create(validated_data)
+        with transaction.atomic():
+            # Create the image instance
+            image_instance = super().create(validated_data)
 
-        # Assign album
-        if album_id:
-            try:
-                album = Album.objects.get(id=album_id)
-            except Album.DoesNotExist:
-                raise ValidationError({"album_id": "Album not found."}) from None
+            # Add to specified album and inherit its permissions
+            if target_album:
+                image_instance.albums.add(target_album)
+                self._inherit_album_permissions(image_instance, target_album)
 
-            image_instance.albums.add(album)
-
-        all_images_album, _ = Album.objects.get_or_create(
-            owner=self.context["request"].user, name=settings.ALL_IMAGES_NAME
-        )
-        image_instance.albums.add(all_images_album)
+            # Add to "All Images" album (this should not override the main album's settings)
+            all_images_album, _ = Album.objects.get_or_create(
+                owner=user, name=settings.ALL_IMAGES_NAME
+            )
+            image_instance.albums.add(all_images_album)
 
         return image_instance
+
+    def _inherit_album_permissions(self, image, album):
+        """Make the image inherit all permissions from the album."""
+        # Get all album permissions
+        album_permissions = album.permissions.all()
+
+        # Create corresponding image permissions
+        image_permissions = [
+            ImagePermission(
+                image=image, user=album_perm.user, permission=album_perm.permission
+            )
+            for album_perm in album_permissions
+        ]
+
+        if image_permissions:
+            ImagePermission.objects.bulk_create(image_permissions)
 
 
 class ImagePermissionSerializer(ModelSerializer):
@@ -175,19 +203,10 @@ class ImageUpdateSerializer(ModelSerializer):
 
         instance.save()
 
-        if permissions_data is not None:
-            if method == "PUT":
-                self._replace_permissions(instance, permissions_data)
-            elif method == "PATCH":
-                self._merge_permissions(instance, permissions_data)
+        if permissions_data is not None and method == "PATCH":
+            self._merge_permissions(instance, permissions_data)
 
         return Response(status=status.HTTP_200_OK)
-
-    def _replace_permissions(self, image, new_permissions):
-        """Fully replace permissions (used for PUT)."""
-        with transaction.atomic():
-            image.permissions.exclude(user=image.owner).delete()
-            self._apply_permissions(image, new_permissions)
 
     def _merge_permissions(self, image, patch_permissions):
         """Partial update permissions (used for PATCH)."""

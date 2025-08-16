@@ -101,8 +101,6 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     { label: "My permissions", value: albumData.user_permission || "None" },
   ]
 
-  console.log(albumData)
-
   return (
     <div className={`relative w-56 h-56 m-8 ${modalOpen ? "" : "group cursor-pointer"}`}>
       <div className="absolute right-[0%] top-[0%] z-10 scale-106 transition-all duration-400 ease-in-out group-hover:-rotate-6">
