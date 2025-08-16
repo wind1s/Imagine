@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-const UpdateForm = ({ onSubmit }) => {
+const UpdateForm = ({ onSubmit, disabled }) => {
   const [updateData, setUpdateData] = useState({
     name: "",
     visibility: "",
@@ -39,7 +39,10 @@ const UpdateForm = ({ onSubmit }) => {
   const usernamePermissionError = !isUsernamePermissionValid()
 
   return (
-    <fieldset className="fieldset bg-base-200 border-base-300 rounded-box w-xs border p-4">
+    <fieldset
+      className="fieldset bg-base-200 border-base-300 rounded-box w-xs border p-4"
+      disabled={disabled}
+    >
       <label className="label">Change name</label>
       <input
         type="text"

@@ -3,7 +3,7 @@ import Hyperlink from "./Hyperlink"
 import LazyApiImage from "./LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
 import UpdateForm from "./UpdateForm"
-
+import { formatDate } from "../utils.js"
 import albumApi from "../services/AlbumApi.service.js"
 
 const AlbumCard = ({ albumData, setAlbums }) => {
@@ -82,17 +82,6 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     }
   }, [albumId])
 
-  const formatDate = (dateString) => {
-    const options = {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }
-    return new Date(dateString).toLocaleDateString(undefined, options)
-  }
-
   const albumDisplayData = [
     { label: "Created At", value: formatDate(albumData.created_at) },
     { label: "Image count", value: albumData.image_count },
@@ -145,7 +134,7 @@ const AlbumCard = ({ albumData, setAlbums }) => {
 
             <dialog id={modalId} className="modal">
               <div className="modal-box flex flex-col items-start text-left justify-between">
-                <h3 className="font-bold text-xl badge badge-primary badge-neutral  badge-xl">
+                <h3 className="font-bold text-xl badge badge-primary badge-xl">
                   Album - {albumName}
                 </h3>
                 <div className="m-2">

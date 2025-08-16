@@ -2,8 +2,10 @@ import { useEffect, useState, useRef, useCallback } from "react"
 import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import LazyApiImage from "../LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
+import UpdateForm from "../UpdateForm"
 import imageApi from "../../services/ImageApi.service.js"
 import albumApi from "../../services/AlbumApi.service.js"
+import { formatDate } from "../../utils.js"
 const allImagesName = import.meta.env.ALL_IMAGES_NAME
 
 function ImageManager({ albumId }) {
@@ -16,7 +18,7 @@ function ImageManager({ albumId }) {
   const scrollPositionRef = useRef({ x: 0, y: 0 })
   const fileInputRef = useRef(null)
   const imagesMetadataRef = useRef([])
-  const { getAccessTokenSilently } = useAuth0()
+  const { user, getAccessTokenSilently } = useAuth0()
 
   // Keep the ref in sync with state
   useEffect(() => {
@@ -99,17 +101,41 @@ function ImageManager({ albumId }) {
     }
   }
 
-  const renameImage = async (id, newName) => {
+  const updateImageMetadata = async (updatedData, id) => {
     const accessToken = await getAccessTokenSilently()
-    const { data, error } = await imageApi.partialUpdate(accessToken, id, { name: newName })
+
+    // Filter out empty/null fields
+    let filteredData = {}
+
+    if (updatedData.name !== "" && updatedData.name !== null) {
+      filteredData.name = updatedData.name.trim()
+    }
+
+    if (updatedData.visibility !== "" && updatedData.visibility !== null) {
+      filteredData.visibility = updatedData.visibility
+    }
+
+    if (
+      updatedData.permission !== null &&
+      updatedData.username !== null &&
+      updatedData.permission !== "" &&
+      updatedData.username !== ""
+    ) {
+      filteredData.permissions = [
+        { username: updatedData.username.trim(), permission: updatedData.permission },
+      ]
+    }
+
+    const { data, error } = await imageApi.partialUpdate(accessToken, id, filteredData)
 
     if (error) {
-      console.log("Failed to rename image", JSON.stringify(error, null, 2))
+      console.log("Failed to update images", JSON.stringify(error, null, 2))
       return
     }
 
+    // Update local state with the response data
     setImagesMetadata((prev) =>
-      prev.map((img) => (img.id === id ? { ...img, name: newName } : img)),
+      prev.map((img) => (img.id === id ? { ...img, ...filteredData } : img)),
     )
   }
 
@@ -148,6 +174,12 @@ function ImageManager({ albumId }) {
     })
   }
 
+  const imageDisplayData = [
+    { label: "Created At", value: formatDate(currentImageMetadata?.created_at) },
+    { label: "Owner", value: currentImageMetadata?.owner.username || "Unknown" },
+    { label: "Visibility", value: currentImageMetadata?.visibility },
+    { label: "My permissions", value: currentImageMetadata?.user_permission || "None" },
+  ]
   const imageModalElementId = "image_modal"
 
   // Handle modal close
@@ -254,7 +286,7 @@ function ImageManager({ albumId }) {
       )}
 
       <dialog id={imageModalElementId} className="modal">
-        <div className="modal-box w-11/12 h-11/12 max-w-5xl max-h-full relative">
+        <div className="modal-box w-11/12 h-11/12 max-w-full max-h-full relative">
           <form method="dialog">
             <button className="btn btn-md btn-circle absolute right-2 top-2" onClick={closeModal}>
               ✕
@@ -262,38 +294,40 @@ function ImageManager({ albumId }) {
           </form>
 
           {currentImageMetadata && (
-            <div className="flex flex-col items-start text-left justify-between">
-              <h3 className="font-bold text-xl">{currentImageMetadata?.name}</h3>
+            <div className="flex flex-col items-center text-left justify-between">
+              <h3 className="font-bold text-xl badge badge-primary badge-xl">
+                {currentImageMetadata?.name}
+              </h3>
 
-              <div className="flex flex-row items-center gap-2 mt-2">
-                <input
-                  type="text"
-                  placeholder="New name"
-                  value={imageRename}
-                  onChange={(e) => setImageRename(e.target.value)}
-                  className="input input-bordered"
-                  required
+              <div className="flex flex-row items-top gap-2 mt-2">
+                <LazyApiImage
+                  imageId={currentImageMetadata.id}
+                  className="max-w-full max-h-full object-contain mx-auto mt-4"
                 />
-                <button
-                  onClick={() => renameImage(currentImageMetadata.id, imageRename)}
-                  className="btn btn-md btn-info text-info-content"
-                  disabled={!imageRename}
-                >
-                  Rename
-                </button>
+                <div className="p-2">
+                  <div className="m-4">
+                    {imageDisplayData.map((e) => (
+                      <p key={e.label} className="text-sm p-1">
+                        <strong>{e.label}:</strong> {e.value}
+                      </p>
+                    ))}
+                  </div>
+                  <UpdateForm
+                    onSubmit={(data) => updateImageMetadata(data, currentImageMetadata.id)}
+                    disabled={
+                      currentImageMetadata.user_permission !== "write" &&
+                      currentImageMetadata.user_permission !== "admin"
+                    }
+                  />
+                  <button
+                    onClick={() => deleteImage(currentImageMetadata.id)}
+                    className="btn btn-md btn-error text-error-content mt-4"
+                    disabled={currentImageMetadata.user_permission !== "admin"}
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
-
-              <button
-                onClick={() => deleteImage(currentImageMetadata.id)}
-                className="btn btn-md btn-error text-error-content mt-4"
-              >
-                Delete
-              </button>
-
-              <LazyApiImage
-                imageId={currentImageMetadata.id}
-                className="max-w-full max-h-full object-contain mx-auto mt-4"
-              />
             </div>
           )}
         </div>

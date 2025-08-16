@@ -189,12 +189,10 @@ class ImageUpdateSerializer(ModelSerializer):
         """Metadata for the ImageUpdateSerializer serializer."""
 
         model = Image
-        fields = ["name", "permissions"]
+        fields = ["name", "visibility", "permissions"]
 
     def update(self, instance, validated_data):
         """Update the Image instance with the provided validated data and adjust permissions based on the request method."""
-        request = self.context["request"]
-        method = request.method
         permissions_data = validated_data.pop("permissions", None)
 
         # Update simple fields like name
@@ -203,7 +201,7 @@ class ImageUpdateSerializer(ModelSerializer):
 
         instance.save()
 
-        if permissions_data is not None and method == "PATCH":
+        if permissions_data is not None:
             self._merge_permissions(instance, permissions_data)
 
         return Response(status=status.HTTP_200_OK)

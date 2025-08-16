@@ -61,7 +61,7 @@ class ImageViewSet(viewsets.ModelViewSet):
         if self.action == "create":
             return ImageUploadSerializer
 
-        elif self.action in ["update", "partial_update"]:
+        elif self.action in ["partial_update"]:
             return ImageUpdateSerializer
 
         return ImageSerializer
