@@ -4,7 +4,7 @@ import logging
 import os
 
 from app.permissions import IsAdminOrOwnerOrHasPermission
-from app.utils import is_admin
+from app.utils import imagine_object_query, is_admin
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.utils.encoding import smart_str
@@ -49,12 +49,7 @@ class ImageViewSet(viewsets.ModelViewSet):
         if owned_only:
             return Image.objects.filter(owner=user)
 
-        # Regular logic for all accessible images
-        owned_images = Q(owner=user)
-        shared_images = Q(permissions__user=user) & ~Q(visibility="private")
-        query = owned_images | shared_images
-
-        return Image.objects.filter(query).distinct()
+        return imagine_object_query(Image.objects, user)
 
     def get_serializer_class(self):
         """Return the serializer class based on the current action."""
@@ -89,13 +84,12 @@ class ImageViewSet(viewsets.ModelViewSet):
         image.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["get"])
+    @action(
+        detail=True, methods=["get"], permission_classes=[IsAdminOrOwnerOrHasPermission]
+    )
     def file(self, request, pk=None):
         """Serve the actual image file with permission checking using protected media."""
-        try:
-            image = Image.objects.get(pk=pk)
-        except Image.DoesNotExist:
-            raise Http404("Image not found") from None
+        image = self.get_object()
 
         # Log the request for debugging
         logger.debug(f"Request for protected media file: {image.image.path} (ID: {pk})")

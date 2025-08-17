@@ -1,9 +1,8 @@
 """API views for imaalbumge handling in the application."""
 
 from app.permissions import IsAdminOrOwnerOrHasPermission
-from app.utils import is_admin
+from app.utils import imagine_object_query, is_admin
 from django.conf import settings
-from django.db.models import Q
 from image.serializers import ImageSerializer
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -32,16 +31,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
 
         user = self.request.user
 
-        # 1. All albums the user owns (any visibility)
-        owned_albums = Q(owner=user)
-
-        # 2. Shared albums: user has permission and are not private.
-        shared_albums = Q(permissions__user=user) & ~Q(visibility="private")
-
-        # Combine both
-        query = owned_albums | shared_albums
-
-        return base_queryset.filter(query).distinct()
+        return imagine_object_query(base_queryset, user)
 
     def get_serializer_class(self):
         """Return the serializer class based on the view's action."""
@@ -58,7 +48,9 @@ class AlbumViewSet(viewsets.ModelViewSet):
         """Get all images in this album."""
         album = self.get_object()
 
-        images = album.images.all()
+        user = self.request.user
+
+        images = imagine_object_query(album.images, user)
 
         # Apply limit if provided as a query parameter
         limit_param = request.query_params.get("limit")
