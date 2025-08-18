@@ -88,7 +88,6 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
-    "EXCEPTION_HANDLER": "app.utils.api_exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "app.authentication.Auth0JWTAuthentication",
     ],
