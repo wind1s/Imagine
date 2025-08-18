@@ -121,7 +121,7 @@ export default function TimedAlert({
   return (
     <TimedComponent duration={duration} onDisappear={onDisappear} showCloseButton={showCloseButton}>
       <div className="toast toast-center z-[1050]">
-        <div className={`alert ${alertClasses[type]}`}>
+        <div className={`text-lg text-bold alert ${alertClasses[type]}`}>
           {icons[type]}
           <span>{message}</span>
         </div>

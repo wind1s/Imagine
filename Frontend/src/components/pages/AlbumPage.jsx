@@ -3,27 +3,36 @@ import Auth0ProviderConfigured from "../Auth0ProviderConfigured"
 import { useAuth0 } from "@auth0/auth0-react"
 import AlbumCard from "../AlbumCard"
 import albumApi from "../../services/AlbumApi.service.js"
+import TimedAlert from "../TimedAlert"
 
 function AlbumManager() {
   const [albums, setAlbums] = useState([])
   const [albumName, setAlbumName] = useState("")
+  const [alertComponent, setAlertComponent] = useState("")
   const { getAccessTokenSilently } = useAuth0()
+
+  const setTimedAlert = (type, message) => {
+    setAlertComponent(null) // Clear first
+    setTimeout(() => {
+      setAlertComponent(<TimedAlert type={type} message={message} />)
+    }, 10) // Small delay to ensure state update
+  }
 
   // Only fetch Album list (metadata), not the actual Albums
   const fetchAlbumList = async () => {
     const accessToken = await getAccessTokenSilently()
     const { data, error } = await albumApi.list(accessToken)
 
-    if (data) {
-      setAlbums((prevAlbums) => {
-        const uniqueAlbums = data.filter((alb) => !prevAlbums.some((prev) => prev.id === alb.id))
-        return [...prevAlbums, ...uniqueAlbums]
-      })
+    if (error) {
+      setTimedAlert("error", "Failed to list albums: " + JSON.stringify(error, null, 2))
+
+      return
     }
 
-    if (error) {
-      console.log("Failed to list Albums", JSON.stringify(error, null, 2))
-    }
+    setAlbums((prevAlbums) => {
+      const uniqueAlbums = data.filter((alb) => !prevAlbums.some((prev) => prev.id === alb.id))
+      return [...prevAlbums, ...uniqueAlbums]
+    })
   }
 
   const createAlbum = async (name) => {
@@ -33,12 +42,13 @@ function AlbumManager() {
     const { data, error } = await albumApi.create(accessToken, name)
 
     if (error) {
-      console.log("Failed to create album", JSON.stringify(error, null, 2))
+      setTimedAlert("error", `Failed to create album ${name}: ` + JSON.stringify(error, null, 2))
       return
     }
 
     setAlbums((prev) => [...prev, data])
     setAlbumName("")
+    setTimedAlert("success", `Successfully created album ${name}!`)
   }
 
   // Handle hash changes and initial load
@@ -48,6 +58,7 @@ function AlbumManager() {
 
   return (
     <div className="p-4 space-y-4">
+      {alertComponent}
       <h1 className="font-bold text-xl badge badge-neutral badge-xl">
         <strong>Albums</strong>
       </h1>

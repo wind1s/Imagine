@@ -6,7 +6,7 @@ import UpdateForm from "../UpdateForm"
 import imageApi from "../../services/ImageApi.service.js"
 import albumApi from "../../services/AlbumApi.service.js"
 import { formatDate } from "../../utils.js"
-import TimedAlert from "../TimedAlert.jsx"
+import TimedAlert from "../TimedAlert"
 const allImagesName = import.meta.env.ALL_IMAGES_NAME
 
 function ImageManager({ albumId }) {
@@ -150,7 +150,7 @@ function ImageManager({ albumId }) {
     const { data, error } = await imageApi.partialUpdate(accessToken, id, filteredData)
 
     if (error) {
-      setTimedAlert("error", "Failed to update images: " + JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to update image metadata: " + JSON.stringify(error, null, 2))
       return
     }
 
@@ -160,7 +160,7 @@ function ImageManager({ albumId }) {
     )
     setTimedAlert(
       "success",
-      `Successfully updated image ${updateName ? "name" : ""}, ${updateVisibility ? "visibility" : ""}`,
+      `Successfully updated image ${updateName ? "name, " : ""}${updateVisibility ? "visibility, " : ""}${updateUserPermission ? "user permission" : ""}!`,
     )
   }
 

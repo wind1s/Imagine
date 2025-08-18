@@ -4,6 +4,7 @@ import LazyApiImage from "./LazyApiImage"
 import { useAuth0 } from "@auth0/auth0-react"
 import UpdateForm from "./UpdateForm"
 import { formatDate } from "../utils.js"
+import TimedAlert from "./TimedAlert"
 import albumApi from "../services/AlbumApi.service.js"
 
 const AlbumCard = ({ albumData, setAlbums }) => {
@@ -13,19 +14,28 @@ const AlbumCard = ({ albumData, setAlbums }) => {
   const { getAccessTokenSilently } = useAuth0()
   const [modalOpen, setModalOpen] = useState(false)
   const [previewImages, setPreviewImages] = useState([])
+  const [alertComponent, setAlertComponent] = useState(null)
+
+  const setTimedAlert = (type, message) => {
+    setAlertComponent(null) // Clear first
+    setTimeout(() => {
+      setAlertComponent(<TimedAlert type={type} message={message} />)
+    }, 10) // Small delay to ensure state update
+  }
 
   const deleteAlbum = async () => {
     const accessToken = await getAccessTokenSilently()
     const { data, error } = await albumApi.delete(accessToken, albumId)
 
     if (error) {
-      console.log("Failed to delete album", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to delete album: " + JSON.stringify(error, null, 2))
       return
     }
 
     setPreviewImages([])
     setAlbums((prev) => prev.filter((alb) => alb.id !== albumId))
     setModalOpen(false)
+    setTimedAlert("success", "Successfully deleted album!")
   }
 
   const updateAlbumMetadata = async (updatedData) => {
@@ -33,21 +43,23 @@ const AlbumCard = ({ albumData, setAlbums }) => {
 
     // Filter out empty/null fields
     let filteredData = {}
-
-    if (updatedData.name !== "" && updatedData.name !== null) {
-      filteredData.name = updatedData.name.trim()
-    }
-
-    if (updatedData.visibility !== "" && updatedData.visibility !== null) {
-      filteredData.visibility = updatedData.visibility
-    }
-
-    if (
+    const updateName = updatedData.name !== "" && updatedData.name !== null
+    const updateVisibility = updatedData.visibility !== "" && updatedData.visibility !== null
+    const updateUserPermission =
       updatedData.permission !== null &&
       updatedData.username !== null &&
       updatedData.permission !== "" &&
       updatedData.username !== ""
-    ) {
+
+    if (updateName) {
+      filteredData.name = updatedData.name.trim()
+    }
+
+    if (updateVisibility) {
+      filteredData.visibility = updatedData.visibility
+    }
+
+    if (updateUserPermission) {
       filteredData.permissions = [
         { username: updatedData.username.trim(), permission: updatedData.permission },
       ]
@@ -56,12 +68,16 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     const { data, error } = await albumApi.partialUpdate(accessToken, albumId, filteredData)
 
     if (error) {
-      console.log("Failed to update album", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to update album metadata: " + JSON.stringify(error, null, 2))
       return
     }
 
     // Update local state with the response data
     setAlbums((prev) => prev.map((alb) => (alb.id === albumId ? { ...alb, ...filteredData } : alb)))
+    setTimedAlert(
+      "success",
+      `Successfully changed album ${updateName ? "name, " : ""}${updateVisibility ? "visibility, " : ""}${updateUserPermission ? "user permission" : ""}!`,
+    )
   }
 
   const retrieveAlbumImages = async () => {
@@ -69,7 +85,6 @@ const AlbumCard = ({ albumData, setAlbums }) => {
     const { data, error } = await albumApi.retrieveImages(accessToken, albumId, { limit: 3 })
 
     if (error) {
-      console.log("Failed to retrieve images ", JSON.stringify(error, null, 2))
       return
     }
 
@@ -133,6 +148,7 @@ const AlbumCard = ({ albumData, setAlbums }) => {
             </button>
 
             <dialog id={modalId} className="modal">
+              {alertComponent}
               <div className="modal-box flex flex-col items-start text-left justify-between">
                 <h3 className="font-bold text-xl badge badge-primary badge-xl">
                   Album - {albumName}
