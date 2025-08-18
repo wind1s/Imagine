@@ -4,7 +4,7 @@ import { callApi, apiServerUrl } from "./Api.service.js"
 const createImageApiService = () => {
   const axiosApi = axios.create({
     baseURL: apiServerUrl + "/images",
-    timeout: 30000, // 30 seconds timeout
+    timeout: 15000, // 15 seconds timeout
     headers: {
       Accept: "application/json",
     },
