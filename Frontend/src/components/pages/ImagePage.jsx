@@ -6,6 +6,7 @@ import UpdateForm from "../UpdateForm"
 import imageApi from "../../services/ImageApi.service.js"
 import albumApi from "../../services/AlbumApi.service.js"
 import { formatDate } from "../../utils.js"
+import TimedAlert from "../TimedAlert.jsx"
 const allImagesName = import.meta.env.ALL_IMAGES_NAME
 
 function ImageManager({ albumId }) {
@@ -14,16 +15,23 @@ function ImageManager({ albumId }) {
   const [selectedFiles, setSelectedFiles] = useState([])
   const [currentImageMetadata, setCurrentImageMetadata] = useState(null)
   const [albumMetadata, setAlbumMetadata] = useState(null)
-  const [imageRename, setImageRename] = useState("")
+  const [alertComponent, setAlertComponent] = useState(null)
   const scrollPositionRef = useRef({ x: 0, y: 0 })
   const fileInputRef = useRef(null)
   const imagesMetadataRef = useRef([])
-  const { user, getAccessTokenSilently } = useAuth0()
+  const { getAccessTokenSilently } = useAuth0()
 
   // Keep the ref in sync with state
   useEffect(() => {
     imagesMetadataRef.current = imagesMetadata
   }, [imagesMetadata])
+
+  const setTimedAlert = (type, message) => {
+    setAlertComponent(null) // Clear first
+    setTimeout(() => {
+      setAlertComponent(<TimedAlert type={type} message={message} />)
+    }, 10) // Small delay to ensure state update
+  }
 
   const fetchAlbumMetadata = async () => {
     if (albumId == allImagesName) return
@@ -31,7 +39,7 @@ function ImageManager({ albumId }) {
     const accessToken = await getAccessTokenSilently()
     const { data, error } = await albumApi.retrieve(accessToken, albumId)
     if (error) {
-      console.log("Failed to retrieve album metadata", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to retrieve album metadata" + JSON.stringify(error, null, 2))
       return
     }
 
@@ -73,12 +81,19 @@ function ImageManager({ albumId }) {
       albumId == allImagesName ? null : albumId,
     )
 
-    if (uploaded) {
-      setImageIds((prev) => [...prev, ...uploaded.map((item) => item.data.id)])
-      setSelectedFiles([])
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ""
-      }
+    setSelectedFiles([])
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+
+    if (uploaded.some((item) => item.error !== null)) {
+      setTimedAlert("warning", "There was a problem uploading some of the images")
+    } else {
+      setImageIds((prev) => [
+        ...prev,
+        ...uploaded.filter((item) => item.data !== null).map((item) => item.data.id),
+      ])
+      setTimedAlert("success", "Successfully uploaded images!")
     }
   }
 
@@ -88,17 +103,21 @@ function ImageManager({ albumId }) {
     const { data, error } = await imageApi.delete(accessToken, imageId)
 
     if (error) {
-      console.log("Failed to delete image", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to delete image: " + JSON.stringify(error, null, 2))
       return
     }
 
-    setImageIds((prev) => prev.filter((id) => id !== imageId))
-    setImagesMetadata((prev) => prev.filter((img) => img.id !== imageId))
+    setTimeout(() => {
+      setImageIds((prev) => prev.filter((id) => id !== imageId))
+      setImagesMetadata((prev) => prev.filter((img) => img.id !== imageId))
 
-    // Close modal if we're deleting the currently viewed image
-    if (currentImageMetadata && currentImageMetadata.id === imageId) {
-      closeModal()
-    }
+      // Close modal if we're deleting the currently viewed image
+      if (currentImageMetadata && currentImageMetadata.id === imageId) {
+        closeModal()
+      }
+    }, 1000) // Small delay to ensure state update
+
+    setTimedAlert("success", "Successsfully deleted image!")
   }
 
   const updateImageMetadata = async (updatedData, id) => {
@@ -106,21 +125,23 @@ function ImageManager({ albumId }) {
 
     // Filter out empty/null fields
     let filteredData = {}
-
-    if (updatedData.name !== "" && updatedData.name !== null) {
-      filteredData.name = updatedData.name.trim()
-    }
-
-    if (updatedData.visibility !== "" && updatedData.visibility !== null) {
-      filteredData.visibility = updatedData.visibility
-    }
-
-    if (
+    const updateName = updatedData.name !== "" && updatedData.name !== null
+    const updateVisibility = updatedData.visibility !== "" && updatedData.visibility !== null
+    const updateUserPermission =
       updatedData.permission !== null &&
       updatedData.username !== null &&
       updatedData.permission !== "" &&
       updatedData.username !== ""
-    ) {
+
+    if (updateName) {
+      filteredData.name = updatedData.name.trim()
+    }
+
+    if (updateVisibility) {
+      filteredData.visibility = updatedData.visibility
+    }
+
+    if (updateUserPermission) {
       filteredData.permissions = [
         { username: updatedData.username.trim(), permission: updatedData.permission },
       ]
@@ -129,13 +150,17 @@ function ImageManager({ albumId }) {
     const { data, error } = await imageApi.partialUpdate(accessToken, id, filteredData)
 
     if (error) {
-      console.log("Failed to update images", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to update images: " + JSON.stringify(error, null, 2))
       return
     }
 
     // Update local state with the response data
     setImagesMetadata((prev) =>
       prev.map((img) => (img.id === id ? { ...img, ...filteredData } : img)),
+    )
+    setTimedAlert(
+      "success",
+      `Successfully updated image ${updateName ? "name" : ""}, ${updateVisibility ? "visibility" : ""}`,
     )
   }
 
@@ -149,7 +174,7 @@ function ImageManager({ albumId }) {
     const { data, error } = await imageApi.retrieve(accessToken, imageId)
 
     if (error) {
-      console.log("Failed to fetch image metadata", JSON.stringify(error, null, 2))
+      setTimedAlert("error", "Failed to fetch image metadata: " + JSON.stringify(error, null, 2))
       return null
     }
 
@@ -241,98 +266,101 @@ function ImageManager({ albumId }) {
   }, [imageIds, triggerModalOnHashChange])
 
   return (
-    <div className="p-4 space-y-4">
-      <h1 className="font-bold text-xl badge badge-neutral badge-xl">
-        <strong>
-          {albumId == allImagesName ? "My Images" : `Album - ${albumMetadata?.name}`}{" "}
-        </strong>
-      </h1>
+    <>
+      <div className="p-4 space-y-4">
+        <h1 className="font-bold text-xl badge badge-neutral badge-xl">
+          <strong>
+            {albumId == allImagesName ? "My Images" : `Album - ${albumMetadata?.name}`}{" "}
+          </strong>
+        </h1>
 
-      <div className="flex flex-row items-center gap-2 ">
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => setSelectedFiles(e.target.files)}
-          className="btn btn-md btn-secondary"
-          multiple
-          ref={fileInputRef}
-        />
-        <button
-          onClick={uploadImage}
-          className="btn btn-md btn-success"
-          disabled={selectedFiles.length === 0}
-        >
-          Upload
-        </button>
-      </div>
-
-      {imageIds.length === 0 ? (
-        <p className="font-bold text-xl">
-          This album has no images. <br />
-          Upload some by clicking above!
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {imageIds.map((id) => (
-            <div
-              key={id}
-              onClick={() => openModal(id)}
-              className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 "
-            >
-              <LazyApiImage imageId={id} className="w-full h-full " />
-            </div>
-          ))}
+        <div className="flex flex-row items-center gap-2 ">
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setSelectedFiles(e.target.files)}
+            className="btn btn-md btn-secondary"
+            multiple
+            ref={fileInputRef}
+          />
+          <button
+            onClick={uploadImage}
+            className="btn btn-md btn-success"
+            disabled={selectedFiles.length === 0}
+          >
+            Upload
+          </button>
         </div>
-      )}
 
-      <dialog id={imageModalElementId} className="modal">
-        <div className="modal-box w-11/12 h-11/12 max-w-full max-h-full relative">
-          <form method="dialog">
-            <button className="btn btn-md btn-circle absolute right-2 top-2" onClick={closeModal}>
-              ✕
-            </button>
-          </form>
+        {imageIds.length === 0 ? (
+          <p className="font-bold text-xl">
+            This album has no images. <br />
+            Upload some by clicking above!
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {imageIds.map((id) => (
+              <div
+                key={id}
+                onClick={() => openModal(id)}
+                className="cursor-pointer aspect-square overflow-hidden rounded-lg border-1 bg-gray-100 object-cover hover:scale-105 transition-transform duration-200 "
+              >
+                <LazyApiImage imageId={id} className="w-full h-full " />
+              </div>
+            ))}
+          </div>
+        )}
 
-          {currentImageMetadata && (
-            <div className="flex flex-col items-center text-left justify-between">
-              <h3 className="font-bold text-xl badge badge-primary badge-xl">
-                {currentImageMetadata?.name}
-              </h3>
+        <dialog id={imageModalElementId} className="modal">
+          {alertComponent}
+          <div className="modal-box w-11/12 h-11/12 max-w-full max-h-full relative">
+            <form method="dialog">
+              <button className="btn btn-md btn-circle absolute right-2 top-2" onClick={closeModal}>
+                ✕
+              </button>
+            </form>
 
-              <div className="flex flex-row items-top gap-2 mt-2">
-                <LazyApiImage
-                  imageId={currentImageMetadata.id}
-                  className="max-w-full max-h-full object-contain mx-auto mt-4"
-                />
-                <div className="p-2">
-                  <div className="m-4">
-                    {imageDisplayData.map((e) => (
-                      <p key={e.label} className="text-sm p-1">
-                        <strong>{e.label}:</strong> {e.value}
-                      </p>
-                    ))}
-                  </div>
-                  <UpdateForm
-                    onSubmit={(data) => updateImageMetadata(data, currentImageMetadata.id)}
-                    disabled={
-                      currentImageMetadata.user_permission !== "write" &&
-                      currentImageMetadata.user_permission !== "admin"
-                    }
+            {currentImageMetadata && (
+              <div className="flex flex-col items-center text-left justify-between">
+                <h3 className="font-bold text-xl badge badge-primary badge-xl">
+                  {currentImageMetadata?.name}
+                </h3>
+
+                <div className="flex flex-row items-top gap-2 mt-2">
+                  <LazyApiImage
+                    imageId={currentImageMetadata.id}
+                    className="max-w-full max-h-full object-contain mx-auto mt-4"
                   />
-                  <button
-                    onClick={() => deleteImage(currentImageMetadata.id)}
-                    className="btn btn-md btn-error text-error-content mt-4"
-                    disabled={currentImageMetadata.user_permission !== "admin"}
-                  >
-                    Delete
-                  </button>
+                  <div className="p-2">
+                    <div className="m-4">
+                      {imageDisplayData.map((e) => (
+                        <p key={e.label} className="text-sm p-1">
+                          <strong>{e.label}:</strong> {e.value}
+                        </p>
+                      ))}
+                    </div>
+                    <UpdateForm
+                      onSubmit={(data) => updateImageMetadata(data, currentImageMetadata.id)}
+                      disabled={
+                        currentImageMetadata.user_permission !== "write" &&
+                        currentImageMetadata.user_permission !== "admin"
+                      }
+                    />
+                    <button
+                      onClick={() => deleteImage(currentImageMetadata.id)}
+                      className="btn btn-md btn-error text-error-content mt-4"
+                      disabled={currentImageMetadata.user_permission !== "admin"}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-      </dialog>
-    </div>
+            )}
+          </div>
+        </dialog>
+      </div>
+    </>
   )
 }
 
