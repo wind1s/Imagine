@@ -59,6 +59,7 @@ class ImageUploadSerializer(ModelSerializer):
                 "height": height,
                 "owner": user,
                 "visibility": initial_visibility,
+                "name": image_file.name,
             }
         )
 
