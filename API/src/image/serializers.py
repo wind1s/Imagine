@@ -50,8 +50,15 @@ class ImageUploadSerializer(ModelSerializer):
             except Album.DoesNotExist:
                 raise ValidationError({"album_id": "Album not found."}) from None
 
-        # Set initial visibility - inherit from album if specified, otherwise use default
-        initial_visibility = target_album.visibility if target_album else "private"
+        # Always use "shared" visibility for images uploaded to shared albums
+        if target_album:
+            # If uploading to a shared album, make the image shared so others can see it
+            if target_album.visibility == "shared":
+                initial_visibility = "shared"
+            else:
+                initial_visibility = target_album.visibility
+        else:
+            initial_visibility = "private"
 
         validated_data.update(
             {
@@ -70,9 +77,10 @@ class ImageUploadSerializer(ModelSerializer):
             # Add to specified album and inherit its permissions
             if target_album:
                 image_instance.albums.add(target_album)
+                # Inherit permissions from ALL album members, not just owner
                 self._inherit_album_permissions(image_instance, target_album)
 
-            # Add to "All Images" album (this should not override the main album's settings)
+            # Add to "All Images" album
             all_images_album, _ = Album.objects.get_or_create(
                 owner=user, name=settings.ALL_IMAGES_NAME
             )
@@ -81,20 +89,51 @@ class ImageUploadSerializer(ModelSerializer):
         return image_instance
 
     def _inherit_album_permissions(self, image, album):
-        """Make the image inherit all permissions from the album."""
-        # Get all album permissions
-        album_permissions = album.permissions.all()
+        """Make the image inherit ALL permissions from the album."""
+        try:
+            # Get ALL album permissions (not just the owner's)
+            album_permissions = album.permissions.all()
 
-        # Create corresponding image permissions
-        image_permissions = [
-            ImagePermission(
-                image=image, user=album_perm.user, permission=album_perm.permission
-            )
-            for album_perm in album_permissions
-        ]
+            for perm in album_permissions:
+                print(f"  User: {perm.user.username}, Permission: {perm.permission}")
 
-        if image_permissions:
-            ImagePermission.objects.bulk_create(image_permissions)
+            # Also give the album OWNER permissions if they don't already have them
+            # This ensures album owners can always see images uploaded by others
+            album_owner = album.owner
+            owner_has_permission = album_permissions.filter(user=album_owner).exists()
+
+            image_permissions = []
+
+            # Add permissions for all album members
+            for album_perm in album_permissions:
+                image_permissions.append(
+                    ImagePermission(
+                        image=image,
+                        user=album_perm.user,
+                        permission=album_perm.permission,
+                    )
+                )
+
+            # Always give album owner admin permission to see all images
+            if not owner_has_permission:
+                image_permissions.append(
+                    ImagePermission(
+                        image=image,
+                        user=album_owner,
+                        permission="admin",  # Album owner should have admin access
+                    )
+                )
+
+            if image_permissions:
+                _ = ImagePermission.objects.bulk_create(
+                    image_permissions, ignore_conflicts=True
+                )
+
+        except Exception as e:
+            print(f"ERROR: Failed to inherit album permissions: {e}")
+            import traceback
+
+            traceback.print_exc()
 
 
 class ImagePermissionSerializer(ModelSerializer):
