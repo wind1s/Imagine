@@ -4,9 +4,6 @@ Imagine, a project for the TDDD27 Advanced Web Programming course.
 
 This project aims att creating a photo album web application. It is inspired by existing application like Google Photos. The basic concept is that users can login and upload/manage their photos in different albums. These albums can be shared with other people where these people can have different permissions for the albums. Albums and photos can also have different visibility depending on the users preference.
 
-Extra features that are planned is a map showing where a image was taken. Location data is extracted from the image when uploaded to the application and shown in the frontend when inspecting a specific image.
-There is also some face recognition happening on the images which automatically tags images with peoples faces. The user can manually name recognized peoples faces and then search images by specific peoples faces.
-
 ## Development
 
 The project is run and developed using docker with docker-compose. A requirement is running a linux based OS which supports shell/bash scripts.
@@ -44,8 +41,6 @@ docker compose up --build
 
 It is recommended to install pre-commit which runs checks, linting, formatting and other fixes. For linting and formatting python, ruff is used which in turn is used by pre-commit. This is done by the setup script as stated previously. You can run it manually using `pre-commit run --from-ref origin/HEAD --to-ref HEAD --color always` which only runs on the staged files. Use `pre-commit run --all --color always` to run on everything.
 
-Before pushing any code, it is also recommended to run the CI jobs locally using [gitlab-ci-local](https://github.com/firecow/gitlab-ci-local)
-
 ## Specification
 
 The project specification is divided into 5 core areas. These are each described below, what technology they use and how they integrate with the rest of the system.
@@ -70,13 +65,3 @@ Using the built in [SimpleJWT](https://django-rest-framework-simplejwt.readthedo
 ### Authentication
 
 For authentication, [auth0](https://auth0.com/) will be used. This is to separate the authentication flow from the application stack and to not reinvent the wheel when it comes to something as important as auth. The frontend will request auth tokens from the auth0 app and the API described below will validate the tokens against the auth0 app to perform authentication.
-
-### Image location map
-
-To display image location data on a map, the OpenStreetMap API will be used in the frontend. To integrate this with the rest of the frontend technology, the library [React Leaflet](https://react-leaflet.js.org/) has been chosen. This seamlessly integrates the OpenStreetMap API to display map data using the coordinates stored in image.s
-
-### Face recognition
-
-This feature has the lowest priority as it can be tricky to make it perform efficiently in the API.
-Essentially it will be available through an endpoint in the API and using the python library [face-recognition](https://pypi.org/project/face-recognition/) which implements all the face recognition technology. Although it is slow so the endpoint might not perform well enough.
-Cool feature to integrate but might not happen.
