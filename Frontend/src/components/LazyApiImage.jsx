@@ -1,63 +1,91 @@
 import { useEffect, useState, useRef } from "react"
-const apiServerUrl = import.meta.env.API_URL
+import { useAuth0 } from "@auth0/auth0-react"
+import PageLoader from "./PageLoader"
+import imageApi from "../services/ImageApi.service"
 
-// Improved LazyApiImage with intersection observer and loaded state tracking
-const LazyApiImage = ({ children, id, onLoad, loadedImages, ...attr }) => {
+const LazyApiImage = ({ imageId, threshold = 0.2, rootMargin = "30px", ...attr }) => {
   const [isInView, setIsInView] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
-  const imgRef = useRef(null)
-  const hasBeenLoaded = loadedImages?.has(id)
+  const [imageSrc, setImageSrc] = useState(null)
+  const { getAccessTokenSilently } = useAuth0()
+  const containerRef = useRef(null)
+  const blobUrlRef = useRef(null)
+  const imgElementRef = useRef(null)
 
-  useEffect(() => {
-    if (hasBeenLoaded) {
-      setIsInView(true)
-      return
+  // Fetch image from API when needed
+  const fetchImage = async () => {
+    if (imageSrc) return // Already fetched
+    try {
+      const accessToken = await getAccessTokenSilently()
+      const { data, error } = await imageApi.retrieveImage(accessToken, imageId)
+      if (error) return
+
+      if (data) {
+        if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current)
+        const url = URL.createObjectURL(data)
+        blobUrlRef.current = url
+        setImageSrc(url)
+      }
+    } catch (err) {
+      console.error(`Error loading image ${imageId}:`, err)
     }
+  }
 
+  // Intersection Observer setup
+  useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsInView(true)
-          observer.disconnect() // Stop observing once in view
+          fetchImage()
+          observer.disconnect()
         }
       },
-      {
-        threshold: 0.1, // Trigger when 10% visible
-        rootMargin: "50px", // Start loading 50px before entering view
-      },
+      { threshold, rootMargin },
     )
 
-    if (imgRef.current) {
-      observer.observe(imgRef.current)
-    }
-
+    if (containerRef.current) observer.observe(containerRef.current)
     return () => observer.disconnect()
-  }, [hasBeenLoaded])
+  }, [imageId, threshold, rootMargin]) // note: fetchImage is not in deps since it's redeclared every render
 
-  const handleLoad = () => {
-    setIsLoaded(true)
-    onLoad?.(id)
-  }
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current)
+        blobUrlRef.current = null
+      }
+    }
+  }, [])
+
+  // Detect if image was loaded from cache (instant load)
+  useEffect(() => {
+    if (imgElementRef.current && imgElementRef.current.complete) {
+      setIsLoaded(true)
+    }
+  }, [imageSrc])
 
   return (
-    <div ref={imgRef} className="relative" {...attr}>
-      {isInView || hasBeenLoaded ? (
-        <img
-          src={`${apiServerUrl}/media/${id}`}
-          alt={`Image ${id}`}
-          loading="lazy"
-          onLoad={handleLoad}
-          className={`transition-opacity duration-300 ${isLoaded || hasBeenLoaded ? "opacity-100" : "opacity-0"}`}
-          width="100%"
-          height="auto"
-        />
-      ) : (
-        // Placeholder while not in view
-        <div className="skeleton bg-base-300 w-full h-48 flex items-center justify-center">
-          <span className="text-info">Loading...</span>
-        </div>
-      )}
-      {children}
+    <div ref={containerRef} className="relative">
+      {isInView ? (
+        imageSrc ? (
+          <img
+            ref={imgElementRef}
+            src={imageSrc}
+            alt={`Image ${imageId}`}
+            onLoad={() => setIsLoaded(true)}
+            loading="lazy"
+            width="auto"
+            height="auto"
+            {...attr}
+            className={`transition-opacity duration-300 ${
+              isLoaded ? "opacity-100" : "opacity-0"
+            } ${attr?.className || ""}`}
+          />
+        ) : (
+          <PageLoader />
+        )
+      ) : null}
     </div>
   )
 }
