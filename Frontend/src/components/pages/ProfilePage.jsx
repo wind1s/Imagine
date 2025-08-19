@@ -11,24 +11,26 @@ const ReactProfilePage = () => {
 
   if (isLoading) return <PageLoader />
 
+  const userData = [
+    { label: "Name", value: user?.name },
+    { label: "Email", value: user?.email },
+    { label: "Username", value: user?.sub },
+  ]
+
   return (
     <div>
-      <h1 id="page-title">Profile Page</h1>
+      <h1 className="font-bold text-xl badge badge-neutral badge-xl">Profile</h1>
 
       {isAuthenticated && user ? (
         <>
+          {userData.map((e) => (
+            <p>
+              <strong>{e.label}</strong>: {e.value}
+            </p>
+          ))}
           <div className="flex gap-2 m-2 items-left">
             <LogoutButton />
             <ThemeChooser />
-          </div>
-          <p id="page-description">
-            <strong>Authenticated user</strong>
-          </p>
-          <h2>Name: {user.name}</h2>
-          <span>Email: {user.email}</span>
-          <div>
-            <span>Decoded ID Token</span>
-            <pre>{JSON.stringify(user, null, 2)}</pre>
           </div>
         </>
       ) : (
