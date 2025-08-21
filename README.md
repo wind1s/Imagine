@@ -4,6 +4,12 @@ Imagine, a project for the TDDD27 Advanced Web Programming course.
 
 This project aims att creating a photo album web application. It is inspired by existing application like Google Photos. The basic concept is that users can login and upload/manage their photos in different albums. These albums can be shared with other people where these people can have different permissions for the albums. Albums and photos can also have different visibility depending on the users preference.
 
+## Deliverables
+
+Youtube link to individual oral code screen-cast: https://youtu.be/hatbdpdYQhg
+
+Youtube link to project screencast: https://youtu.be/bzEO3xOSBVE
+
 ## Development
 
 The project is run and developed using docker with docker-compose. A requirement is running a linux based OS which supports shell/bash scripts.
