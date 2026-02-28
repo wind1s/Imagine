@@ -1,6 +1,6 @@
-# Imagine (TDDD27_2025_wilmi895)
+# Imagine
 
-Imagine, a project for the TDDD27 Advanced Web Programming course.
+Imagine, a project i made in the course [TDDD27 Advanced Web Programming course](https://studieinfo.liu.se/en/kurs/TDDD27) at Linköpings University. 
 
 This project aims att creating a photo album web application. It is inspired by existing application like Google Photos. The basic concept is that users can login and upload/manage their photos in different albums. These albums can be shared with other people where these people can have different permissions for the albums. Albums and photos can also have different visibility depending on the users preference.
 
